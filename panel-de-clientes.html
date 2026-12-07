@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Panel de clientes</title>
+    <style>
+      :root {
+        --bg: #f0ebf8;
+        --surface: #ffffff;
+        --surface-2: #f5f0fc;
+        --ink: #1e1433;
+        --ink-soft: #615475;
+        --line: #ddd1ef;
+        --accent: #8f1fe8;
+        --accent-strong: #6d0fb8;
+        --accent-soft: #efe3fd;
+        --danger: #b3372a;
+        --danger-soft: #fbeae7;
+        --warn: #9a6a12;
+        --warn-soft: #faf0d7;
+        --wa: #1faa55;
+        --wa-strong: #178a44;
+        --shadow: 0 10px 30px rgba(52, 14, 96, .14);
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c0616;
+          --surface: #190d2c;
+          --surface-2: #221239;
+          --ink: #f3edfc;
+          --ink-soft: #b6a5d1;
+          --line: #3a2560;
+          --accent: #b45cff;
+          --accent-strong: #cd94ff;
+          --accent-soft: #2b1650;
+          --danger: #ff8d7d;
+          --danger-soft: #3d1c2b;
+          --warn: #eec25e;
+          --warn-soft: #38300f;
+          --wa: #25bd5f;
+          --wa-strong: #35cf6f;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .55);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        line-height: 1.45;
+      }
+      button, input, select { font: inherit; }
+      button, [role="button"], select, input:not([type="checkbox"], [type="radio"]) { min-height: 44px; }
+      button { cursor: pointer; }
+      button:disabled { opacity: .55; cursor: default; }
+
+      .wrap { max-width: 660px; margin: 0 auto; padding: 18px 16px 48px; }
+
+      /* ---------- Encabezado ---------- */
+      .topbar {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 6px 0 16px;
+      }
+      .topbar h1 { font-size: 26px; line-height: 1.15; margin: 0; letter-spacing: -.02em; font-weight: 800; }
+      .topbar .sub { color: var(--ink-soft); font-size: 14px; margin-top: 2px; }
+      .btn-salir {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 999px; padding: 0 16px; font-weight: 600; flex: none;
+      }
+
+      /* ---------- Botones ---------- */
+      .btn {
+        border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 700;
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        text-decoration: none; text-align: center; line-height: 1.2;
+      }
+      .btn-primary {
+        background: linear-gradient(135deg, #6d0fb8 0%, #9d2cff 55%, #c44dff 100%);
+        color: #fff;
+      }
+      .btn-primary:active { background: linear-gradient(135deg, #58099a 0%, #8415dd 55%, #a92eec 100%); }
+      .btn-wa { background: var(--wa); color: #fff; }
+      .btn-wa:active { background: var(--wa-strong); }
+      .btn-ghost { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+      .btn-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid transparent; }
+      .btn-confirm { background: var(--danger); color: #fff; }
+      .btn-block { width: 100%; }
+      .btn-big { min-height: 52px; font-size: 17px; border-radius: 14px; }
+
+      /* ---------- Ingreso ---------- */
+      .login-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+        box-shadow: var(--shadow); padding: 26px 22px; margin-top: 8vh;
+        position: relative; overflow: hidden;
+      }
+      .login-card::before {
+        content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px;
+        background: linear-gradient(90deg, #6d0fb8, #9d2cff, #c44dff);
+      }
+      .marca {
+        display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 3px;
+        color: var(--accent-strong); margin-bottom: 8px;
+      }
+      .login-card h2 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.01em; }
+      .login-card p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15px; }
+      .field { display: block; margin-bottom: 16px; }
+      .field > span, .field > label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+      .input {
+        width: 100%; border: 1.5px solid var(--line); background: var(--surface);
+        color: var(--ink); border-radius: 12px; padding: 10px 14px; font-size: 16px;
+      }
+      .input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+      .password-wrap { position: relative; }
+      .field .password-wrap { display: block; font-weight: 400; font-size: 16px; margin-bottom: 0; }
+      .password-wrap .input { padding-right: 86px; }
+      .btn-ver {
+        position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+        border: 0; background: var(--surface-2); color: var(--accent-strong);
+        border-radius: 8px; padding: 0 12px; min-height: 36px; font-weight: 700; font-size: 14px;
+      }
+
+      /* ---------- Avisos ---------- */
+      .aviso {
+        border-radius: 12px; padding: 12px 14px; font-size: 15px; margin-bottom: 14px; display: none;
+      }
+      .aviso.visible { display: block; }
+      .aviso-error { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
+      .aviso-ok { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+      @media (prefers-color-scheme: dark) { .aviso-ok { color: var(--accent-strong); } }
+
+      /* ---------- Resumen y buscador ---------- */
+      .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+      .stat {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 12px 10px; text-align: center;
+      }
+      .stat b { display: block; font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+      .stat span { font-size: 12.5px; color: var(--ink-soft); font-weight: 600; }
+      .toolbar { display: flex; gap: 10px; margin-bottom: 14px; }
+      .toolbar .search { flex: 1; position: relative; }
+      .toolbar .search .input { padding-left: 40px; }
+      .toolbar .search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--ink-soft); pointer-events: none; }
+      .toolbar .btn { flex: none; white-space: nowrap; }
+
+      /* ---------- Tarjetas de cliente ---------- */
+      .lista { display: flex; flex-direction: column; gap: 12px; }
+      .card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        padding: 16px; box-shadow: 0 2px 8px rgba(52, 14, 96, .07);
+      }
+      .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+      .card-nombre { font-size: 18px; font-weight: 800; letter-spacing: -.01em; word-break: break-word; }
+      .pill {
+        flex: none; font-size: 12.5px; font-weight: 800; border-radius: 999px; padding: 4px 11px; margin-top: 2px;
+      }
+      .pill-activo { background: var(--accent-soft); color: var(--accent-strong); }
+      .pill-vencido { background: var(--warn-soft); color: var(--warn); }
+      .pill-baja { background: var(--danger-soft); color: var(--danger); }
+      .card-codigo {
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-size: 32px; font-weight: 700; letter-spacing: 3px; margin: 8px 0 2px;
+        font-variant-numeric: tabular-nums; color: var(--accent-strong);
+      }
+      .card-meta { color: var(--ink-soft); font-size: 14.5px; display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
+      .card-meta b { color: var(--ink); font-weight: 700; }
+      .badge-cel {
+        display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink);
+      }
+      .badge-cel .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+      .badge-cel.sin-uso .dot { background: var(--line); }
+      .badge-cel.sin-uso { color: var(--ink-soft); font-weight: 500; }
+      .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .card-actions .btn { font-size: 14.5px; padding: 9px 8px; }
+      .card-actions .span2 { grid-column: span 2; }
+
+      .vacio {
+        background: var(--surface); border: 1.5px dashed var(--line); border-radius: 18px;
+        padding: 34px 20px; text-align: center; color: var(--ink-soft);
+      }
+      .vacio b { color: var(--ink); display: block; font-size: 17px; margin-bottom: 4px; }
+
+      /* ---------- Modal ---------- */
+      .overlay {
+        position: fixed; inset: 0; background: rgba(14, 5, 28, .62);
+        display: none; align-items: flex-end; justify-content: center; z-index: 50;
+      }
+      .overlay.visible { display: flex; }
+      .sheet {
+        background: var(--surface); width: 100%; max-width: 660px; max-height: 92vh; overflow-y: auto;
+        border-radius: 22px 22px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom));
+      }
+      @media (min-width: 640px) {
+        .overlay { align-items: center; padding: 20px; }
+        .sheet { border-radius: 22px; }
+      }
+      .sheet h2 { margin: 0 0 4px; font-size: 21px; }
+      .sheet .sheet-sub { color: var(--ink-soft); font-size: 14.5px; margin: 0 0 18px; }
+      .sheet-actions { display: flex; gap: 10px; margin-top: 6px; }
+      .sheet-actions .btn { flex: 1; }
+      .codigo-grande {
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-size: 44px; font-weight: 700; letter-spacing: 4px; text-align: center;
+        background: var(--accent-soft); border: 1.5px dashed var(--accent); border-radius: 16px;
+        padding: 18px 8px; margin: 14px 0 6px; font-variant-numeric: tabular-nums; word-break: break-all;
+        color: var(--accent-strong);
+      }
+      .creado-datos { text-align: center; color: var(--ink-soft); font-size: 15px; margin-bottom: 16px; }
+      .creado-datos b { color: var(--ink); }
+
+      /* ---------- Carga ---------- */
+      .cargando { text-align: center; padding: 60px 20px; color: var(--ink-soft); }
+      .spinner {
+        width: 38px; height: 38px; margin: 0 auto 14px; border-radius: 50%;
+        border: 4px solid var(--line); border-top-color: var(--accent);
+        animation: girar .8s linear infinite;
+      }
+      @keyframes girar { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+      .hidden { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- Cargando sesión -->
+      <div id="vista-cargando" class="cargando">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Abriendo el panel…</p>
+      </div>
+
+      <!-- Ingreso -->
+      <section id="vista-login" class="hidden">
+        <div class="login-card">
+          <span class="marca">VYBRA</span>
+          <h2>Panel de clientes</h2>
+
+          <div id="login-aviso" class="aviso aviso-error" role="alert"></div>
+
+          <form id="form-login">
+            <p>Ingresá con tu email y tu contraseña.</p>
+            <label class="field">
+              <span>Tu email</span>
+              <input class="input" type="email" id="input-email" autocomplete="email" inputmode="email"
+                     placeholder="tucorreo@ejemplo.com" value="electrodomainok@gmail.com" required />
+            </label>
+            <div class="field">
+              <label for="input-password">Tu contraseña</label>
+              <span class="password-wrap">
+                <input class="input" type="password" id="input-password" autocomplete="current-password"
+                       placeholder="Escribí tu contraseña" required />
+                <button type="button" class="btn-ver" id="btn-ver-password" aria-label="Mostrar contraseña">Ver</button>
+              </span>
+            </div>
+            <button class="btn btn-primary btn-block btn-big" type="submit" id="btn-entrar">Entrar al panel</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Panel -->
+      <section id="vista-panel" class="hidden">
+        <header class="topbar">
+          <div>
+            <span class="marca">VYBRA</span>
+            <h1>Panel de clientes</h1>
+            <div class="sub" id="usuario-email"></div>
+          </div>
+          <button class="btn-salir" id="btn-salir" type="button">Salir</button>
+        </header>
+
+        <div id="panel-aviso" class="aviso" role="alert"></div>
+
+        <div class="stats" id="stats">
+          <div class="stat"><b id="stat-total">–</b><span>Clientes</span></div>
+          <div class="stat"><b id="stat-activos">–</b><span>Activos</span></div>
+          <div class="stat"><b id="stat-vencidos">–</b><span>Vencidos / baja</span></div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+            <input class="input" type="search" id="input-buscar" placeholder="Buscar por nombre o código…" aria-label="Buscar por nombre o código" />
+          </div>
+          <button class="btn btn-primary" id="btn-nuevo" type="button">+ Nuevo cliente</button>
+        </div>
+
+        <div id="lista-cargando" class="cargando hidden">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Cargando clientes…</p>
+        </div>
+
+        <div class="lista" id="lista"></div>
+        <div id="lista-vacia"></div>
+      </section>
+    </div>
+
+    <!-- Modal: nuevo cliente -->
+    <div class="overlay" id="modal-nuevo" role="dialog" aria-modal="true" aria-labelledby="titulo-nuevo">
+      <div class="sheet">
+        <h2 id="titulo-nuevo">Nuevo cliente</h2>
+        <p class="sheet-sub">Se genera un código de 8 dígitos, listo para pasarle al cliente.</p>
+        <div id="nuevo-aviso" class="aviso aviso-error" role="alert"></div>
+        <form id="form-nuevo">
+          <label class="field">
+            <span>Nombre del cliente</span>
+            <input class="input" type="text" id="nuevo-nombre" autocomplete="name" placeholder="Ej: Juan Pérez" required />
+          </label>
+          <label class="field">
+            <span>WhatsApp (opcional)</span>
+            <input class="input" type="tel" id="nuevo-telefono" autocomplete="tel" inputmode="tel" placeholder="Ej: 11 5555-1234" />
+          </label>
+          <label class="field">
+            <span>Días de acceso</span>
+            <input class="input" type="number" id="nuevo-dias" value="30" min="1" max="3650" required />
+          </label>
+          <div class="sheet-actions">
+            <button type="button" class="btn btn-ghost" id="btn-cancelar-nuevo">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="btn-crear">Crear y generar código</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: código creado -->
+    <div class="overlay" id="modal-creado" role="dialog" aria-modal="true" aria-labelledby="titulo-creado">
+      <div class="sheet">
+        <h2 id="titulo-creado">¡Cliente creado!</h2>
+        <p class="sheet-sub">Este es el código de acceso de <b id="creado-nombre"></b>:</p>
+        <div class="codigo-grande" id="creado-codigo"></div>
+        <div class="creado-datos">Vence el <b id="creado-vence"></b></div>
+        <div class="sheet-actions" style="flex-direction: column;">
+          <a class="btn btn-wa btn-big hidden" id="creado-wa" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+          <button type="button" class="btn btn-ghost btn-big" id="btn-copiar-creado">Copiar código</button>
+          <button type="button" class="btn btn-primary btn-big" id="btn-listo">Listo</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var SUPABASE_URL = 'https://kvthbonhaamxmfqmeemi.supabase.co';
+        var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2dGhib25oYWFteG1mcW1lZW1pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MTQ3MzIsImV4cCI6MjExMjE5MDczMn0.KG6LqYx2YyLzoscX0pWrCy4I9Roi2UpaLVE_jmBF2PE';
+        var EMAIL_AUTORIZADO = 'electrodomainok@gmail.com';
+
+        // Cliente mínimo de Supabase (Auth + RPC) con fetch directo, sin librerías
+        // externas: si un CDN falla o está bloqueado, el panel igual abre y deja ingresar.
+        // La sesión se guarda con la misma clave que usaba supabase-js, así una
+        // sesión ya iniciada se mantiene.
+        var supabase = (function () {
+          var STORAGE_KEY = 'sb-kvthbonhaamxmfqmeemi-auth-token';
+          var sesion = null;
+          var oyentes = [];
+
+          function guardarSesion(s) {
+            sesion = s;
+            try {
+              if (s) localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+              else localStorage.removeItem(STORAGE_KEY);
+            } catch (e) { /* almacenamiento no disponible: la sesión vive en memoria */ }
+          }
+          function leerSesionGuardada() {
+            try {
+              var raw = localStorage.getItem(STORAGE_KEY);
+              if (!raw) return null;
+              var s = JSON.parse(raw);
+              if (s && s.access_token) return s;
+            } catch (e) { /* sesión guardada ilegible */ }
+            return null;
+          }
+          function avisar(evento) {
+            oyentes.slice().forEach(function (cb) {
+              try { cb(evento, sesion); } catch (e) { /* oyente con error */ }
+            });
+          }
+          function normalizarError(data, status) {
+            if (!data || typeof data !== 'object') {
+              return { message: 'Error ' + status, code: null, details: null, hint: null, status: status };
+            }
+            return {
+              message: data.message || data.msg || data.error_description || data.error || ('Error ' + status),
+              code: data.code || data.error_code || null,
+              details: data.details || null,
+              hint: data.hint || null,
+              status: status
+            };
+          }
+          // Devuelve { data, error, status }. Un fallo de red rechaza la promesa,
+          // igual que hacía supabase-js, para que los catch existentes avisen.
+          function pedir(ruta, cuerpo, token) {
+            return fetch(SUPABASE_URL + ruta, {
+              method: 'POST',
+              headers: {
+                'apikey': SUPABASE_ANON_KEY,
+                'Authorization': 'Bearer ' + (token || SUPABASE_ANON_KEY),
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify(cuerpo || {})
+            }).then(function (res) {
+              return res.text().then(function (texto) {
+                var data = null;
+                if (texto) { try { data = JSON.parse(texto); } catch (e) { data = texto; } }
+                if (res.ok) return { data: data, error: null, status: res.status };
+                return { data: null, error: normalizarError(data, res.status), status: res.status };
+              });
+            });
+          }
+          function sesionDesdeRespuesta(data) {
+            return {
+              access_token: data.access_token,
+              refresh_token: data.refresh_token,
+              expires_in: data.expires_in,
+              expires_at: data.expires_at || (Math.floor(Date.now() / 1000) + (data.expires_in || 3600)),
+              token_type: data.token_type || 'bearer',
+              user: data.user || (sesion && sesion.user) || null
+            };
+          }
+          function refrescarSesion() {
+            if (!sesion || !sesion.refresh_token) return Promise.resolve(null);
+            return pedir('/auth/v1/token?grant_type=refresh_token', { refresh_token: sesion.refresh_token })
+              .then(function (res) {
+                if (res.error || !res.data || !res.data.access_token) { guardarSesion(null); return null; }
+                guardarSesion(sesionDesdeRespuesta(res.data));
+                avisar('TOKEN_REFRESHED');
+                return sesion;
+              });
+          }
+
+          return {
+            auth: {
+              signInWithPassword: function (cred) {
+                return pedir('/auth/v1/token?grant_type=password', { email: cred.email, password: cred.password })
+                  .then(function (res) {
+                    if (res.error) return { data: { session: null, user: null }, error: res.error };
+                    guardarSesion(sesionDesdeRespuesta(res.data));
+                    avisar('SIGNED_IN');
+                    return { data: { session: sesion, user: sesion.user }, error: null };
+                  });
+              },
+              signOut: function () {
+                var token = sesion && sesion.access_token;
+                guardarSesion(null);
+                avisar('SIGNED_OUT');
+                if (!token) return Promise.resolve({ error: null });
+                return pedir('/auth/v1/logout', {}, token)
+                  .then(function () { return { error: null }; })
+                  .catch(function () { return { error: null }; });
+              },
+              getSession: function () {
+                if (!sesion) sesion = leerSesionGuardada();
+                if (!sesion) return Promise.resolve({ data: { session: null }, error: null });
+                var venceEn = (sesion.expires_at || 0) * 1000;
+                if (venceEn > Date.now() + 60000) {
+                  return Promise.resolve({ data: { session: sesion }, error: null });
+                }
+                return refrescarSesion().then(function (s) {
+                  return { data: { session: s }, error: null };
+                });
+              },
+              onAuthStateChange: function (cb) {
+                oyentes.push(cb);
+                return { data: { subscription: { unsubscribe: function () {
+                  oyentes = oyentes.filter(function (o) { return o !== cb; });
+                } } } };
+              }
+            },
+            rpc: function (nombre, params) {
+              var token = sesion && sesion.access_token;
+              return pedir('/rest/v1/rpc/' + nombre, params || {}, token).then(function (res) {
+                if (res.status !== 401 || !sesion || !sesion.refresh_token) {
+                  return { data: res.data, error: res.error };
+                }
+                // Token vencido: refrescar una vez y reintentar.
+                return refrescarSesion().then(function (s) {
+                  if (!s) return { data: null, error: res.error };
+                  return pedir('/rest/v1/rpc/' + nombre, params || {}, s.access_token)
+                    .then(function (res2) { return { data: res2.data, error: res2.error }; });
+                });
+              });
+            }
+          };
+        })();
+
+        // ---------- Referencias ----------
+        function $(id) { return document.getElementById(id); }
+        var vistaCargando = $('vista-cargando'), vistaLogin = $('vista-login'), vistaPanel = $('vista-panel');
+        var loginAviso = $('login-aviso'), panelAviso = $('panel-aviso');
+        var listaEl = $('lista'), listaVacia = $('lista-vacia'), listaCargando = $('lista-cargando');
+
+        var clientes = [];
+        var confirmando = {}; // clave: codigo + '|' + accion -> timestamp
+        var creadoActual = null;
+
+        // ---------- Utilidades ----------
+        function mostrarVista(nombre) {
+          vistaCargando.classList.toggle('hidden', nombre !== 'cargando');
+          vistaLogin.classList.toggle('hidden', nombre !== 'login');
+          vistaPanel.classList.toggle('hidden', nombre !== 'panel');
+        }
+
+        function aviso(el, texto, tipo) {
+          el.textContent = texto || '';
+          el.className = 'aviso' + (texto ? ' visible aviso-' + (tipo || 'error') : '');
+          if (texto && tipo === 'ok') {
+            setTimeout(function () { if (el.textContent === texto) aviso(el, ''); }, 4000);
+          }
+        }
+
+        function parseFecha(valor) {
+          if (!valor) return null;
+          var d = new Date(valor);
+          if (!isNaN(d.getTime())) return d;
+          // Formato solo fecha aaaa-mm-dd
+          var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valor));
+          if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+          return null;
+        }
+
+        function fmtFecha(valor) {
+          var d = parseFecha(valor);
+          if (!d) return '—';
+          function p(n) { return (n < 10 ? '0' : '') + n; }
+          return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();
+        }
+
+        function estadoDe(c) {
+          if (!c.activo) return { clave: 'baja', texto: 'De baja', clase: 'pill-baja' };
+          var v = parseFecha(c.vencimiento);
+          var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+          if (v) {
+            var soloFecha = new Date(v.getFullYear(), v.getMonth(), v.getDate());
+            if (soloFecha < hoy) return { clave: 'vencido', texto: 'Vencido', clase: 'pill-vencido' };
+          }
+          return { clave: 'activo', texto: 'Activo', clase: 'pill-activo' };
+        }
+
+        function diasRestantes(c) {
+          var v = parseFecha(c.vencimiento);
+          if (!v) return null;
+          var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+          var soloFecha = new Date(v.getFullYear(), v.getMonth(), v.getDate());
+          return Math.round((soloFecha - hoy) / 86400000);
+        }
+
+        function formatearCodigo(codigo) {
+          var s = String(codigo || '');
+          if (/^\d{8}$/.test(s)) return s.slice(0, 4) + ' ' + s.slice(4);
+          return s;
+        }
+
+        function limpiarTelefono(tel) {
+          var d = String(tel || '').replace(/\D/g, '');
+          if (!d) return '';
+          if (d.charAt(0) === '0') d = d.slice(1);
+          if (d.length === 10) d = '549' + d;              // celular argentino sin código de país
+          else if (d.length === 11 && d.charAt(0) === '1') d = '54' + d;
+          return d;
+        }
+
+        function linkWhatsApp(c) {
+          var num = limpiarTelefono(c.telefono);
+          if (!num) return '';
+          var msg = 'Hola ' + (c.nombre || '') + ', tu código de acceso es ' + c.codigo +
+                    '. Vence el ' + fmtFecha(c.vencimiento) + '. ¡Gracias!';
+          return 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg);
+        }
+
+        function esNoAutorizado(err) {
+          if (!err) return false;
+          var t = ((err.message || '') + ' ' + (err.details || '') + ' ' + (err.hint || '') + ' ' + (err.code || '')).toLowerCase();
+          return t.indexOf('no_autorizado') !== -1 || t.indexOf('no autorizado') !== -1 ||
+                 t.indexOf('permission denied') !== -1 || t.indexOf('jwt') !== -1 ||
+                 err.status === 401;
+        }
+
+        function mensajeError(err, generico) {
+          if (esNoAutorizado(err)) return 'no_autorizado';
+          if (err && err.message) return err.message;
+          return generico || 'Ocurrió un error. Probá de nuevo.';
+        }
+
+        // Traduce los errores típicos del ingreso a mensajes claros.
+        function mensajeAuth(err, defecto) {
+          var t = ((err && err.message) || '').toLowerCase();
+          if (t.indexOf('rate') !== -1 || t.indexOf('too many') !== -1) {
+            return 'Hubo muchos intentos seguidos. Esperá un minuto y volvé a intentar.';
+          }
+          if (t.indexOf('invalid login') !== -1 || t.indexOf('invalid credentials') !== -1 ||
+              t.indexOf('user not found') !== -1) {
+            return 'Email o contraseña incorrectos. Revisalos e intentá de nuevo.';
+          }
+          if (t.indexOf('email not confirmed') !== -1 || t.indexOf('not confirmed') !== -1) {
+            return 'Tu cuenta todavía no está confirmada. Avisame y lo resolvemos.';
+          }
+          if (err && err.message) return defecto + ' (Detalle: ' + err.message + ')';
+          return defecto;
+        }
+
+        function salirPorNoAutorizado(err) {
+          var t = ((err && err.message) || '').toLowerCase();
+          var vencida = t.indexOf('permission denied') !== -1 || t.indexOf('jwt') !== -1 ||
+                        (err && err.status === 401);
+          aviso(loginAviso, vencida
+            ? 'Tu sesión venció. Ingresá de nuevo con tu email y tu contraseña.'
+            : 'Esta cuenta no tiene permiso para usar el panel.');
+          supabase.auth.signOut().finally(function () {
+            clientes = [];
+            $('input-password').value = '';
+            mostrarVista('login');
+          });
+        }
+
+        // ---------- Ingreso (email y contraseña) ----------
+        $('btn-ver-password').addEventListener('click', function () {
+          var input = $('input-password');
+          var mostrar = input.type === 'password';
+          input.type = mostrar ? 'text' : 'password';
+          this.textContent = mostrar ? 'Ocultar' : 'Ver';
+          this.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
+          input.focus();
+        });
+
+        $('form-login').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var email = $('input-email').value.trim().toLowerCase();
+          var password = $('input-password').value;
+          if (!email || !password) return;
+          var btn = $('btn-entrar');
+          btn.disabled = true; btn.textContent = 'Entrando…';
+          aviso(loginAviso, '');
+          supabase.auth.signInWithPassword({ email: email, password: password }).then(function (res) {
+            btn.disabled = false; btn.textContent = 'Entrar al panel';
+            if (res.error) {
+              aviso(loginAviso, mensajeAuth(res.error, 'No se pudo entrar. Revisá tu email y tu contraseña e intentá de nuevo.'));
+              return;
+            }
+            $('input-password').value = '';
+            entrarAlPanel(res.data.session);
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = 'Entrar al panel';
+            aviso(loginAviso, 'No se pudo entrar. Revisá tu conexión e intentá de nuevo.');
+          });
+        });
+
+        $('btn-salir').addEventListener('click', function () {
+          supabase.auth.signOut().then(function () {
+            clientes = [];
+            aviso(loginAviso, '');
+            $('input-password').value = '';
+            mostrarVista('login');
+          });
+        });
+
+        // ---------- Panel ----------
+        function entrarAlPanel(session) {
+          if (!session) { mostrarVista('login'); return; }
+          $('usuario-email').textContent = session.user && session.user.email ? session.user.email : '';
+          mostrarVista('panel');
+          cargarClientes();
+        }
+
+        function cargarClientes() {
+          listaCargando.classList.remove('hidden');
+          listaEl.innerHTML = '';
+          listaVacia.innerHTML = '';
+          return supabase.rpc('admin_clientes').then(function (res) {
+            listaCargando.classList.add('hidden');
+            if (res.error) {
+              if (esNoAutorizado(res.error)) { salirPorNoAutorizado(res.error); return; }
+              aviso(panelAviso, 'No se pudo cargar la lista de clientes: ' + mensajeError(res.error));
+              return;
+            }
+            clientes = Array.isArray(res.data) ? res.data : [];
+            renderLista();
+          }).catch(function () {
+            listaCargando.classList.add('hidden');
+            aviso(panelAviso, 'No se pudo cargar la lista de clientes. Revisá tu conexión e intentá de nuevo.');
+          });
+        }
+
+        function renderStats() {
+          var activos = 0, malos = 0;
+          clientes.forEach(function (c) {
+            var e = estadoDe(c);
+            if (e.clave === 'activo') activos++; else malos++;
+          });
+          $('stat-total').textContent = clientes.length;
+          $('stat-activos').textContent = activos;
+          $('stat-vencidos').textContent = malos;
+        }
+
+        function renderLista() {
+          renderStats();
+          var q = $('input-buscar').value.trim().toLowerCase();
+          var filtrados = clientes.filter(function (c) {
+            if (!q) return true;
+            return (c.nombre || '').toLowerCase().indexOf(q) !== -1 ||
+                   String(c.codigo || '').toLowerCase().indexOf(q) !== -1 ||
+                   String(c.codigo || '').replace(/\s/g, '').indexOf(q.replace(/\s/g, '')) !== -1;
+          });
+
+          listaEl.innerHTML = '';
+          listaVacia.innerHTML = '';
+
+          if (!clientes.length) {
+            listaVacia.innerHTML = '<div class="vacio"><b>Todavía no tenés clientes</b>' +
+              'Tocá «Nuevo cliente» para crear el primero y generar su código.</div>';
+            return;
+          }
+          if (!filtrados.length) {
+            listaVacia.innerHTML = '<div class="vacio"><b>Sin resultados</b>' +
+              'Ningún cliente coincide con esa búsqueda.</div>';
+            return;
+          }
+
+          filtrados.forEach(function (c) { listaEl.appendChild(tarjetaCliente(c)); });
+        }
+
+        function tarjetaCliente(c) {
+          var est = estadoDe(c);
+          var card = document.createElement('article');
+          card.className = 'card';
+
+          var dias = diasRestantes(c);
+          var textoVence = fmtFecha(c.vencimiento);
+          if (est.clave === 'activo' && dias !== null) {
+            textoVence += dias === 0 ? ' (vence hoy)' : dias === 1 ? ' (queda 1 día)' : ' (quedan ' + dias + ' días)';
+          }
+
+          var meta = '<div>Vence el <b>' + textoVence + '</b></div>';
+          if (c.device_id) {
+            meta += '<div><span class="badge-cel"><span class="dot"></span>Celular vinculado</span></div>';
+          } else {
+            meta += '<div><span class="badge-cel sin-uso"><span class="dot"></span>Todavía no se usó</span></div>';
+          }
+          if (c.ultimo_acceso) meta += '<div>Último acceso: ' + fmtFecha(c.ultimo_acceso) + '</div>';
+          if (c.telefono) meta += '<div>WhatsApp: <b>' + escapeHtml(c.telefono) + '</b></div>';
+
+          var acciones = '';
+          acciones += '<button type="button" class="btn btn-primary" data-accion="renovar">Renovar 30 días</button>';
+          if (c.activo) {
+            var conf = confirmando[c.codigo + '|baja'];
+            acciones += '<button type="button" class="btn ' + (conf ? 'btn-confirm' : 'btn-danger') + '" data-accion="baja">' +
+              (conf ? 'Confirmar baja' : 'Dar de baja') + '</button>';
+          } else {
+            acciones += '<button type="button" class="btn btn-ghost" data-accion="reactivar">Reactivar</button>';
+          }
+          if (c.device_id) {
+            var confL = confirmando[c.codigo + '|liberar'];
+            acciones += '<button type="button" class="btn ' + (confL ? 'btn-confirm' : 'btn-ghost') + '" data-accion="liberar">' +
+              (confL ? 'Confirmar liberar' : 'Liberar celular') + '</button>';
+          }
+          var wa = linkWhatsApp(c);
+          if (wa) {
+            acciones += '<a class="btn btn-wa' + (c.device_id ? '' : ' span2') + '" href="' + wa + '" target="_blank" rel="noopener">Enviar por WhatsApp</a>';
+          }
+          acciones += '<button type="button" class="btn btn-ghost' + (wa ? '' : ' span2') + '" data-accion="copiar">Copiar código</button>';
+
+          card.innerHTML =
+            '<div class="card-head"><div class="card-nombre">' + escapeHtml(c.nombre || 'Sin nombre') + '</div>' +
+            '<span class="pill ' + est.clase + '">' + est.texto + '</span></div>' +
+            '<div class="card-codigo">' + escapeHtml(formatearCodigo(c.codigo)) + '</div>' +
+            '<div class="card-meta">' + meta + '</div>' +
+            '<div class="card-actions">' + acciones + '</div>';
+
+          card.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-accion]');
+            if (!btn) return;
+            ejecutarAccion(c, btn.getAttribute('data-accion'), btn);
+          });
+          return card;
+        }
+
+        function escapeHtml(s) {
+          return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function ejecutarAccion(c, accion, btn) {
+          if (accion === 'copiar') {
+            copiarTexto(String(c.codigo), btn);
+            return;
+          }
+          if (accion === 'baja' || accion === 'liberar') {
+            var clave = c.codigo + '|' + accion;
+            if (!confirmando[clave]) {
+              confirmando[clave] = Date.now();
+              renderLista();
+              setTimeout(function () { delete confirmando[clave]; renderLista(); }, 4000);
+              return;
+            }
+            delete confirmando[clave];
+          }
+
+          var rpc, params, okMsg;
+          if (accion === 'renovar') { rpc = 'admin_renovar'; params = { p_codigo: c.codigo, p_dias: 30 }; okMsg = 'Cliente renovado por 30 días.'; }
+          else if (accion === 'baja') { rpc = 'admin_set_activo'; params = { p_codigo: c.codigo, p_activo: false }; okMsg = 'Cliente dado de baja.'; }
+          else if (accion === 'reactivar') { rpc = 'admin_set_activo'; params = { p_codigo: c.codigo, p_activo: true }; okMsg = 'Cliente reactivado.'; }
+          else if (accion === 'liberar') { rpc = 'admin_liberar'; params = { p_codigo: c.codigo }; okMsg = 'Celular liberado. El cliente puede ingresar desde otro celular.'; }
+          else return;
+
+          var textoOriginal = btn.textContent;
+          btn.disabled = true; btn.textContent = 'Procesando…';
+          aviso(panelAviso, '');
+          supabase.rpc(rpc, params).then(function (res) {
+            if (res.error) {
+              btn.disabled = false; btn.textContent = textoOriginal;
+              if (esNoAutorizado(res.error)) { salirPorNoAutorizado(res.error); return; }
+              aviso(panelAviso, 'No se pudo completar la acción: ' + mensajeError(res.error));
+              return;
+            }
+            aviso(panelAviso, okMsg, 'ok');
+            cargarClientes();
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = textoOriginal;
+            aviso(panelAviso, 'No se pudo completar la acción. Revisá tu conexión e intentá de nuevo.');
+          });
+        }
+
+        function copiarTexto(texto, btn) {
+          function ok() {
+            if (btn) { var t = btn.textContent; btn.textContent = '¡Copiado!'; setTimeout(function () { btn.textContent = t; }, 1800); }
+            else aviso(panelAviso, 'Código copiado.', 'ok');
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(texto).then(ok).catch(function () { copiarFallback(texto, ok); });
+          } else copiarFallback(texto, ok);
+        }
+        function copiarFallback(texto, ok) {
+          var ta = document.createElement('textarea');
+          ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); ok(); } catch (e) { aviso(panelAviso, 'No se pudo copiar. El código es: ' + texto); }
+          document.body.removeChild(ta);
+        }
+
+        $('input-buscar').addEventListener('input', renderLista);
+
+        // ---------- Nuevo cliente ----------
+        var modalNuevo = $('modal-nuevo'), modalCreado = $('modal-creado');
+
+        function abrirModal(el) { el.classList.add('visible'); }
+        function cerrarModal(el) { el.classList.remove('visible'); }
+        [modalNuevo, modalCreado].forEach(function (m) {
+          m.addEventListener('click', function (e) { if (e.target === m) cerrarModal(m); });
+        });
+
+        $('btn-nuevo').addEventListener('click', function () {
+          aviso($('nuevo-aviso'), '');
+          $('form-nuevo').reset();
+          $('nuevo-dias').value = 30;
+          abrirModal(modalNuevo);
+          setTimeout(function () { $('nuevo-nombre').focus(); }, 60);
+        });
+        $('btn-cancelar-nuevo').addEventListener('click', function () { cerrarModal(modalNuevo); });
+
+        function extraerCodigo(data) {
+          if (data == null) return '';
+          if (typeof data === 'string' || typeof data === 'number') return String(data);
+          if (Array.isArray(data)) return data.length ? extraerCodigo(data[0]) : '';
+          if (typeof data === 'object') {
+            if (data.codigo) return String(data.codigo);
+            var claves = Object.keys(data);
+            for (var i = 0; i < claves.length; i++) {
+              var v = data[claves[i]];
+              if (typeof v === 'string' || typeof v === 'number') return String(v);
+            }
+          }
+          return '';
+        }
+
+        $('form-nuevo').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var nombre = $('nuevo-nombre').value.trim();
+          var telefono = $('nuevo-telefono').value.trim();
+          var dias = parseInt($('nuevo-dias').value, 10);
+          if (!nombre) { aviso($('nuevo-aviso'), 'Escribí el nombre del cliente.'); return; }
+          if (!dias || dias < 1) { aviso($('nuevo-aviso'), 'Los días de acceso tienen que ser al menos 1.'); return; }
+          var btn = $('btn-crear');
+          btn.disabled = true; btn.textContent = 'Creando…';
+          aviso($('nuevo-aviso'), '');
+          supabase.rpc('admin_crear', { p_nombre: nombre, p_telefono: telefono || null, p_dias: dias }).then(function (res) {
+            btn.disabled = false; btn.textContent = 'Crear y generar código';
+            if (res.error) {
+              if (esNoAutorizado(res.error)) { cerrarModal(modalNuevo); salirPorNoAutorizado(res.error); return; }
+              aviso($('nuevo-aviso'), 'No se pudo crear el cliente: ' + mensajeError(res.error));
+              return;
+            }
+            var codigo = extraerCodigo(res.data);
+            if (!codigo) {
+              aviso($('nuevo-aviso'), 'El cliente se creó pero no llegó el código. Revisá la lista de clientes.');
+              cerrarModal(modalNuevo);
+              cargarClientes();
+              return;
+            }
+            var vence = new Date(); vence.setDate(vence.getDate() + dias);
+            creadoActual = { nombre: nombre, telefono: telefono, codigo: codigo, vencimiento: vence.toISOString() };
+            $('creado-nombre').textContent = nombre;
+            $('creado-codigo').textContent = formatearCodigo(codigo);
+            $('creado-vence').textContent = fmtFecha(creadoActual.vencimiento);
+            var waBtn = $('creado-wa');
+            var wa = linkWhatsApp(creadoActual);
+            if (wa) { waBtn.href = wa; waBtn.classList.remove('hidden'); } else { waBtn.classList.add('hidden'); }
+            cerrarModal(modalNuevo);
+            abrirModal(modalCreado);
+            cargarClientes();
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = 'Crear y generar código';
+            aviso($('nuevo-aviso'), 'No se pudo crear el cliente. Revisá tu conexión e intentá de nuevo.');
+          });
+        });
+
+        $('btn-copiar-creado').addEventListener('click', function () {
+          if (creadoActual) copiarTexto(creadoActual.codigo, this);
+        });
+        $('btn-listo').addEventListener('click', function () { cerrarModal(modalCreado); });
+
+        // ---------- Arranque ----------
+        supabase.auth.getSession().then(function (res) {
+          var session = res.data && res.data.session;
+          if (session) entrarAlPanel(session);
+          else mostrarVista('login');
+        }).catch(function () { mostrarVista('login'); });
+
+        supabase.auth.onAuthStateChange(function (event, session) {
+          if (event === 'SIGNED_OUT') {
+            mostrarVista('login');
+          } else if (event === 'SIGNED_IN' && session && vistaPanel.classList.contains('hidden')) {
+            entrarAlPanel(session);
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
