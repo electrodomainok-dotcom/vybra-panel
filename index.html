@@ -124,6 +124,17 @@
   .menu-acc .desp button{display:block; width:100%; text-align:left; background:none; border:none; padding:9px 11px; font-size:14px; border-radius:7px;}
   .menu-acc .desp button:hover{background:#f3efff;}
   .cargando{text-align:center; color:var(--gris); padding:30px; font-size:15px;}
+
+  /* ---------- Alta de revendedor / vendedor ---------- */
+  .tarjeta h3{font-size:18px; margin-bottom:4px;}
+  .tarjeta .sub{color:var(--gris); font-size:13px; margin-bottom:12px;}
+  .form-rev{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;}
+  .form-rev .campo{flex:1; min-width:160px;}
+  .form-rev .campo-corto{flex:0 1 150px; min-width:120px;}
+  .form-rev label{font-size:13px; font-weight:600; display:block; margin:0 0 5px;}
+  .form-rev input{width:100%; border:1px solid var(--borde); border-radius:9px; padding:10px 12px; font-size:14px;}
+  .form-rev .btn-nuevo{margin-left:0;}
+  .saldo-hint{font-size:13px; color:var(--gris); margin-top:10px;}
   @media (max-width:640px){ .uemail{display:none;} h1{font-size:24px;} }
 </style>
 </head>
@@ -232,18 +243,59 @@
       <div class="pag-info" id="pag-info"></div>
     </div>
 
-    <!-- Sección revendedores (solo dueño) -->
+    <!-- Sección revendedores: el dueño ve a todos; cada revendedor ve a SUS vendedores -->
     <div id="seccion-revendedores" class="hidden">
-      <div class="titulo-fila"><h1>Revendedores</h1></div>
-      <div class="tabla-wrap">
-        <div id="rev-cargando" class="cargando">Cargando revendedores…</div>
-        <table id="tabla-rev" class="hidden">
-          <thead><tr>
-            <th>Email</th><th>Estado</th><th>Créditos</th><th>Clientes</th><th>Acciones</th>
-          </tr></thead>
-          <tbody id="lista-rev"></tbody>
-        </table>
-        <div id="rev-vacia" class="vacio hidden">Todavía no hay revendedores registrados.</div>
+      <div class="titulo-fila"><h1 id="rev-titulo">Revendedores</h1></div>
+      <div id="rev-aviso" class="aviso"></div>
+
+      <!-- Alta de cuenta (dueño: revendedor nuevo; revendedor: vendedor propio) -->
+      <div class="tarjeta">
+        <h3 id="nr-titulo">Nuevo revendedor</h3>
+        <p class="sub" id="nr-sub">Creá la cuenta con email y contraseña y cargale los créditos iniciales. Queda aprobada y lista para usar: ingresa al panel con esos datos.</p>
+        <form id="form-nuevo-rev" class="form-rev">
+          <div class="campo">
+            <label for="nr-email">Email</label>
+            <input id="nr-email" type="email" autocomplete="off" placeholder="Ej.: vendedor@mail.com">
+          </div>
+          <div class="campo">
+            <label for="nr-password">Contraseña</label>
+            <input id="nr-password" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+          </div>
+          <div class="campo campo-corto">
+            <label for="nr-creditos">Créditos iniciales</label>
+            <input id="nr-creditos" type="number" min="0" step="1" value="0">
+          </div>
+          <button class="btn-nuevo" id="nr-crear" type="submit">Crear cuenta de revendedor</button>
+        </form>
+        <div class="saldo-hint hidden" id="nr-saldo"></div>
+      </div>
+
+      <!-- Lista del dueño: todos los revendedores -->
+      <div id="rev-bloque-owner">
+        <div class="tabla-wrap">
+          <div id="rev-cargando" class="cargando">Cargando revendedores…</div>
+          <table id="tabla-rev" class="hidden">
+            <thead><tr>
+              <th>Email</th><th>Estado</th><th>Créditos</th><th>Clientes</th><th>Acciones</th>
+            </tr></thead>
+            <tbody id="lista-rev"></tbody>
+          </table>
+          <div id="rev-vacia" class="vacio hidden">Todavía no hay revendedores registrados.</div>
+        </div>
+      </div>
+
+      <!-- Lista del revendedor: solo sus vendedores directos -->
+      <div id="rev-bloque-mis" class="hidden">
+        <div class="tabla-wrap">
+          <div id="mis-cargando" class="cargando">Cargando tus vendedores…</div>
+          <table id="tabla-mis" class="hidden">
+            <thead><tr>
+              <th>Email</th><th>Estado</th><th>Créditos</th><th>Clientes</th><th>Acciones</th>
+            </tr></thead>
+            <tbody id="lista-mis"></tbody>
+          </table>
+          <div id="mis-vacia" class="vacio hidden">Todavía no creaste ningún vendedor. Creá el primero con el formulario de arriba.</div>
+        </div>
       </div>
     </div>
   </div>
@@ -287,7 +339,7 @@
 <!-- ======== MODAL CARGAR CRÉDITOS ======== -->
 <div id="modal-creditos" class="modal-fondo hidden">
   <div class="modal">
-    <h3>Cargar créditos</h3>
+    <h3 id="mc2-titulo">Cargar créditos</h3>
     <p style="color:var(--gris); font-size:14px;" id="mc2-email"></p>
     <label for="mc2-cantidad">Cantidad de créditos</label>
     <input id="mc2-cantidad" type="number" min="1" step="1" value="10">
@@ -309,19 +361,24 @@
         // externas: si un CDN falla o está bloqueado, el panel igual abre y deja ingresar.
         // La sesión se guarda con la misma clave que usaba supabase-js, así una
         // sesión ya iniciada se mantiene.
-        var supabase = (function () {
-          var STORAGE_KEY = 'sb-kvthbonhaamxmfqmeemi-auth-token';
+        // Es una fábrica: el panel usa una instancia y las altas de cuentas
+        // nuevas usan otra (ver obtenerClienteAlta), para que crear la cuenta
+        // de un revendedor no toque la sesión de quien está en el panel.
+        function crearClienteSupabase(storageKey, persistir) {
+          var STORAGE_KEY = storageKey;
           var sesion = null;
           var oyentes = [];
 
           function guardarSesion(s) {
             sesion = s;
+            if (!persistir) return; // sin persistencia: la sesión vive solo en memoria
             try {
               if (s) localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
               else localStorage.removeItem(STORAGE_KEY);
             } catch (e) { /* almacenamiento no disponible: la sesión vive en memoria */ }
           }
           function leerSesionGuardada() {
+            if (!persistir) return null;
             try {
               var raw = localStorage.getItem(STORAGE_KEY);
               if (!raw) return null;
@@ -453,7 +510,21 @@
               });
             }
           };
-        })();
+        }
+
+        // Cliente principal del panel (persiste la sesión, como siempre).
+        var supabase = crearClienteSupabase('sb-kvthbonhaamxmfqmeemi-auth-token', true);
+
+        // Cliente secundario SOLO para dar de alta cuentas (signUp de
+        // revendedores/vendedores): equivale a un createClient con
+        // auth { persistSession: false, storageKey: 'vybra-alta-revendedor' }.
+        // No persiste ni comparte la sesión: crear una cuenta nueva nunca
+        // desloguea ni reemplaza a quien está usando el panel.
+        var clienteAlta = null;
+        function obtenerClienteAlta() {
+          if (!clienteAlta) clienteAlta = crearClienteSupabase('vybra-alta-revendedor', false);
+          return clienteAlta;
+        }
 
 
         // ============================================================
@@ -464,7 +535,7 @@
         function $(id) { return document.getElementById(id); }
         var vistaCargando = $('vista-cargando'), vistaLogin = $('vista-login'),
             vistaPanel = $('vista-panel'), vistaPendiente = $('vista-pendiente');
-        var loginAviso = $('login-aviso'), panelAviso = $('panel-aviso');
+        var loginAviso = $('login-aviso'), panelAviso = $('panel-aviso'), revAviso = $('rev-aviso');
 
         var estado = { rol: null, creditos: 0, ilimitado: false, email: '' };
         var clientes = [];
@@ -472,6 +543,8 @@
         var diasElegidos = 30;
         var creadoActual = null;
         var revCargandoPara = null;
+        var mc2Modo = 'cargar'; // 'cargar' (dueño → admin_cargar_creditos) | 'transferir' (a un vendedor propio)
+        var mc2Destino = null;
 
         // ---------- Utilidades ----------
         function mostrarVista(nombre) {
@@ -577,7 +650,9 @@
             var e = res.data || {};
             estado.rol = e.rol; estado.ilimitado = !!e.ilimitado; estado.creditos = e.creditos || 0;
             if (e.rol === 'owner' || e.rol === 'revendedor') {
-              $('nav-revendedores').classList.toggle('hidden', e.rol !== 'owner');
+              // La sección de vendedores es para el dueño Y para los
+              // revendedores (cada uno ve solo a los suyos).
+              $('nav-revendedores').classList.remove('hidden');
               actualizarBadge();
               mostrarVista('panel');
               cargarClientes();
@@ -687,6 +762,7 @@
             if (!res.error && res.data) {
               estado.creditos = res.data.creditos || 0; estado.ilimitado = !!res.data.ilimitado;
               actualizarBadge();
+              actualizarHintSaldo();
             }
           });
         }
@@ -884,13 +960,47 @@
           else aviso(panelAviso, 'Este cliente no tiene WhatsApp cargado. Copiale el código: ' + creadoActual.codigo);
         });
 
-        // ---------- Revendedores (dueño) ----------
+        // ---------- Revendedores y vendedores (jerarquía) ----------
+        // El dueño ve a TODOS los revendedores; cada revendedor ve solo
+        // a SUS vendedores directos y puede crearles cuentas y pasarles
+        // créditos. Un sub-revendedor ve lo mismo para sus propios
+        // vendedores: es por rol, no por nivel.
+        function textoBotonAlta() {
+          return estado.rol === 'owner' ? 'Crear cuenta de revendedor' : 'Crear vendedor';
+        }
+        function actualizarHintSaldo() {
+          var saldo = $('nr-saldo');
+          if (estado.rol === 'owner') { saldo.classList.add('hidden'); return; }
+          saldo.classList.remove('hidden');
+          saldo.textContent = estado.ilimitado
+            ? 'Tu saldo: ∞ (créditos ilimitados).'
+            : 'Tu saldo: ' + estado.creditos + ' créditos. Los créditos iniciales de tu vendedor salen de tu saldo.';
+        }
+        function configurarAlta() {
+          var esOwner = estado.rol === 'owner';
+          $('rev-titulo').textContent = esOwner ? 'Revendedores' : 'Mis vendedores';
+          $('nr-titulo').textContent = esOwner ? 'Nuevo revendedor' : 'Nuevo vendedor';
+          $('nr-crear').textContent = textoBotonAlta();
+          $('nr-sub').textContent = esOwner
+            ? 'Creá la cuenta con email y contraseña y cargale los créditos iniciales. Queda aprobada y lista para usar: el revendedor ingresa al panel con esos datos.'
+            : 'Creá la cuenta de tu vendedor con email y contraseña. Queda aprobado al instante y los créditos iniciales salen de tu saldo.';
+          $('rev-bloque-owner').classList.toggle('hidden', !esOwner);
+          $('rev-bloque-mis').classList.toggle('hidden', esOwner);
+          actualizarHintSaldo();
+        }
         function cargarRevendedores() {
+          configurarAlta();
+          if (estado.rol === 'owner') cargarListaOwner();
+          else { refrescarSaldo(); cargarMisVendedores(); }
+        }
+
+        // ----- Lista del dueño -----
+        function cargarListaOwner() {
           $('rev-cargando').classList.remove('hidden');
           $('tabla-rev').classList.add('hidden'); $('rev-vacia').classList.add('hidden');
           supabase.rpc('admin_revendedores', {}).then(function (res) {
             $('rev-cargando').classList.add('hidden');
-            if (res.error) { aviso(panelAviso, errorRPC(res.error, 'No se pudieron cargar los revendedores.')); return; }
+            if (res.error) { aviso(revAviso, errorRPC(res.error, 'No se pudieron cargar los revendedores.')); return; }
             var rows = res.data || [];
             var tb = $('lista-rev'); tb.innerHTML = '';
             rows.forEach(function (r) {
@@ -898,7 +1008,8 @@
               var est = r.ilimitado ? '<span class="pill" style="background:var(--violeta);">Dueño</span>'
                 : (r.aprobado ? '<span class="pill pill-activo">Aprobado</span>' : '<span class="pill pill-pronto">Pendiente</span>');
               tr.innerHTML =
-                '<td><div class="cli-nombre">' + esc(r.email) + '</div></td>' +
+                '<td><div class="cli-nombre">' + esc(r.email) + '</div>' +
+                  (r.padre_email ? '<div class="cli-sub">Creado por: ' + esc(r.padre_email) + '</div>' : '') + '</td>' +
                 '<td>' + est + '</td>' +
                 '<td>' + (r.ilimitado ? '∞' : r.creditos) + '</td>' +
                 '<td>' + (r.clientes || 0) + '</td>' +
@@ -921,26 +1032,155 @@
           var user = tr.getAttribute('data-user'), email = tr.getAttribute('data-email');
           if (btn.getAttribute('data-racc') === 'aprobar') {
             supabase.rpc('admin_aprobar_revendedor', { p_user: user }).then(function (res) {
-              if (res.error) { aviso(panelAviso, errorRPC(res.error, 'No se pudo aprobar.')); return; }
-              aviso(panelAviso, 'Revendedor aprobado: ' + email, 'ok');
+              if (res.error) { aviso(revAviso, errorRPC(res.error, 'No se pudo aprobar.')); return; }
+              aviso(revAviso, 'Revendedor aprobado: ' + email, 'ok');
               cargarRevendedores();
             });
           } else {
-            revCargandoPara = user;
+            mc2Modo = 'cargar'; revCargandoPara = user; mc2Destino = null;
+            $('mc2-titulo').textContent = 'Cargar créditos';
+            $('mc2-cargar').textContent = 'Cargar';
             $('mc2-email').textContent = 'Revendedor: ' + email;
             aviso($('mc2-aviso'), '');
             $('modal-creditos').classList.remove('hidden');
           }
         });
+
+        // ----- Lista del revendedor: sus vendedores directos -----
+        function cargarMisVendedores() {
+          $('mis-cargando').classList.remove('hidden');
+          $('tabla-mis').classList.add('hidden'); $('mis-vacia').classList.add('hidden');
+          supabase.rpc('mis_vendedores', {}).then(function (res) {
+            $('mis-cargando').classList.add('hidden');
+            if (res.error) { aviso(revAviso, errorRPC(res.error, 'No se pudieron cargar tus vendedores.')); return; }
+            var rows = res.data || [];
+            var tb = $('lista-mis'); tb.innerHTML = '';
+            rows.forEach(function (r) {
+              var tr = document.createElement('tr');
+              var est = r.aprobado ? '<span class="pill pill-activo">Aprobado</span>' : '<span class="pill pill-pronto">Pendiente</span>';
+              tr.innerHTML =
+                '<td><div class="cli-nombre">' + esc(r.email) + '</div>' +
+                  '<div class="cli-sub">Desde el ' + fmtFecha(r.creado) + '</div></td>' +
+                '<td>' + est + '</td>' +
+                '<td>' + (r.ilimitado ? '∞' : r.creditos) + '</td>' +
+                '<td>' + (r.cant_clientes || 0) + '</td>' +
+                '<td><div class="acciones">' +
+                  '<button data-macc="transferir">Transferir créditos</button>' +
+                '</div></td>';
+              tr.setAttribute('data-user', r.user_id);
+              tr.setAttribute('data-email', r.email || '');
+              tb.appendChild(tr);
+            });
+            $('tabla-mis').classList.toggle('hidden', rows.length === 0);
+            $('mis-vacia').classList.toggle('hidden', rows.length !== 0);
+          });
+        }
+        $('lista-mis').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-macc]');
+          if (!btn) return;
+          var tr = e.target.closest('tr');
+          mc2Modo = 'transferir'; mc2Destino = tr.getAttribute('data-user'); revCargandoPara = null;
+          $('mc2-titulo').textContent = 'Transferir créditos';
+          $('mc2-cargar').textContent = 'Transferir';
+          $('mc2-email').textContent = 'Para: ' + tr.getAttribute('data-email') +
+            (estado.ilimitado ? ' · Tu saldo: ∞' : ' · Tu saldo: ' + estado.creditos + ' créditos');
+          aviso($('mc2-aviso'), '');
+          $('modal-creditos').classList.remove('hidden');
+        });
         $('mc2-cancelar').addEventListener('click', function () { $('modal-creditos').classList.add('hidden'); });
         $('mc2-cargar').addEventListener('click', function () {
           var cant = parseInt($('mc2-cantidad').value, 10);
           if (!cant || cant < 1) { aviso($('mc2-aviso'), 'Escribí una cantidad válida.'); return; }
+          if (mc2Modo === 'transferir') {
+            supabase.rpc('transferir_creditos', { p_destino: mc2Destino, p_cantidad: cant }).then(function (res) {
+              if (res.error) { aviso($('mc2-aviso'), errorRPC(res.error, 'No se pudo transferir.')); return; }
+              if (res.data && res.data !== 'ok') {
+                aviso($('mc2-aviso'),
+                  res.data === 'sin_creditos' ? 'No tenés créditos suficientes para transferir esa cantidad.' :
+                  res.data === 'cantidad_invalida' ? 'Escribí una cantidad válida.' :
+                  'Solo podés transferir créditos a tus propios vendedores.');
+                return;
+              }
+              $('modal-creditos').classList.add('hidden');
+              aviso(revAviso, 'Transferencia realizada: ' + cant + ' créditos.', 'ok');
+              refrescarSaldo();
+              cargarRevendedores();
+            });
+            return;
+          }
           supabase.rpc('admin_cargar_creditos', { p_user: revCargandoPara, p_cantidad: cant }).then(function (res) {
             if (res.error) { aviso($('mc2-aviso'), errorRPC(res.error, 'No se pudo cargar.')); return; }
             $('modal-creditos').classList.add('hidden');
-            aviso(panelAviso, 'Créditos cargados.', 'ok');
+            aviso(revAviso, 'Créditos cargados.', 'ok');
             cargarRevendedores();
+          });
+        });
+
+        // ----- Alta de cuenta (revendedor del dueño / vendedor propio) -----
+        // La cuenta de Auth se crea con el cliente SECUNDARIO (signUp):
+        // así la sesión de quien está en el panel queda intacta. Con el
+        // user_id devuelto se llama a la RPC que crea la fila de
+        // revendedor ya aprobada y con los créditos iniciales.
+        function mensajeErrorAlta(err) {
+          var t = ((err && err.message) || '').toLowerCase();
+          if (t.indexOf('already') !== -1) return 'Ese email ya tiene una cuenta: no se puede crear de nuevo.';
+          return mensajeAuth(err, 'No se pudo crear la cuenta. Probá de nuevo.');
+        }
+        $('form-nuevo-rev').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var esOwner = estado.rol === 'owner';
+          var email = $('nr-email').value.trim().toLowerCase();
+          var password = $('nr-password').value;
+          var creditos = parseInt($('nr-creditos').value, 10);
+          if (!email || !password) { aviso(revAviso, 'Completá el email y la contraseña.'); return; }
+          if (password.length < 6) { aviso(revAviso, 'La contraseña tiene que tener al menos 6 caracteres.'); return; }
+          if (isNaN(creditos) || creditos < 0) creditos = 0;
+          if (!esOwner && !estado.ilimitado && creditos > estado.creditos) {
+            aviso(revAviso, 'No tenés créditos suficientes: tu saldo es ' + estado.creditos + '.');
+            return;
+          }
+          var btn = $('nr-crear');
+          btn.disabled = true; btn.textContent = 'Creando…'; aviso(revAviso, '');
+          var alta = obtenerClienteAlta();
+          alta.auth.signUp({ email: email, password: password }).then(function (res) {
+            if (res.error) {
+              btn.disabled = false; btn.textContent = textoBotonAlta();
+              aviso(revAviso, mensajeErrorAlta(res.error));
+              return;
+            }
+            var nuevo = res.data && res.data.user;
+            var userId = nuevo && nuevo.id;
+            // Se cierra la sesión del cliente secundario enseguida: la
+            // cuenta nueva NO queda logueada en este navegador.
+            return alta.auth.signOut().then(function () {
+              btn.disabled = false; btn.textContent = textoBotonAlta();
+              if (!userId) {
+                aviso(revAviso, 'La cuenta se creó, pero no se pudo completar el alta. Avisale al dueño.');
+                return;
+              }
+              var rpcAlta = esOwner ? 'admin_crear_revendedor' : 'crear_subrevendedor';
+              return supabase.rpc(rpcAlta, { p_user_id: userId, p_email: email, p_creditos: creditos }).then(function (r2) {
+                if (r2.error) {
+                  aviso(revAviso, errorRPC(r2.error, 'La cuenta se creó, pero no se pudo completar el alta. Avisale al dueño.'));
+                  return;
+                }
+                if (!esOwner && r2.data && r2.data !== 'ok') {
+                  aviso(revAviso,
+                    r2.data === 'sin_creditos' ? 'La cuenta se creó, pero no alcanzó tu saldo para esos créditos iniciales: quedó sin activar. Bajá los créditos iniciales o pedí una carga.' :
+                    r2.data === 'ya_existe' ? 'Ese email ya es un vendedor registrado.' :
+                    'Tu cuenta todavía no está aprobada para crear vendedores.');
+                  return;
+                }
+                $('nr-email').value = ''; $('nr-password').value = ''; $('nr-creditos').value = '0';
+                aviso(revAviso, 'Cuenta creada para ' + email + ' con ' + creditos + ' crédito' + (creditos === 1 ? '' : 's') +
+                  '. Ya puede ingresar al panel con su email y contraseña.', 'ok');
+                refrescarSaldo();
+                cargarRevendedores();
+              });
+            });
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = textoBotonAlta();
+            aviso(revAviso, 'No se pudo crear la cuenta. Revisá tu conexión e intentá de nuevo.');
           });
         });
 
