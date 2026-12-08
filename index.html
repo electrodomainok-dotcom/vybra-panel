@@ -135,6 +135,19 @@
   .form-rev input{width:100%; border:1px solid var(--borde); border-radius:9px; padding:10px 12px; font-size:14px;}
   .form-rev .btn-nuevo{margin-left:0;}
   .saldo-hint{font-size:13px; color:var(--gris); margin-top:10px;}
+
+  /* ---------- Edición, dispositivos y bajas ---------- */
+  .btn-danger{flex:1; background:var(--rojo); color:#fff; border:none; border-radius:10px; padding:12px; font-size:15px; font-weight:700;}
+  .menu-acc .desp button.peligro{color:var(--rojo); font-weight:600;}
+  .pill-pausado{background:#8a8898;}
+  .dev-grupo{margin-top:14px;}
+  .dev-grupo h4{font-size:14px; margin-bottom:6px;}
+  .dev-item{display:flex; align-items:center; gap:10px; border:1px solid var(--borde); border-radius:9px; padding:8px 11px; margin-bottom:6px;}
+  .dev-item .dev-id{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; word-break:break-all; flex:1;}
+  .dev-item .dev-fecha{display:block; color:var(--gris); font-size:11px; font-family:inherit;}
+  .dev-item button{border:1px solid var(--borde); background:#fff; border-radius:8px; padding:6px 11px; font-size:13px; font-weight:600; flex:none;}
+  .modal .nota{color:var(--gris); font-size:13px; margin-top:6px;}
+  .modal .nota b{color:var(--texto);}
   @media (max-width:640px){ .uemail{display:none;} h1{font-size:24px;} }
 </style>
 </head>
@@ -187,6 +200,16 @@
   </div>
 </div>
 
+<!-- ======== VISTA PAUSADO ======== -->
+<div id="vista-pausado" class="centro hidden">
+  <div class="login-card">
+    <div class="marca">VYBRA</div>
+    <h2>Cuenta pausada</h2>
+    <p>Tu cuenta (<b id="pausado-email"></b>) está pausada. Comunicate con tu proveedor para que la reactive.</p>
+    <button class="btn-grande" id="btn-pausado-salir">Salir</button>
+  </div>
+</div>
+
 <!-- ======== VISTA PANEL ======== -->
 <div id="vista-panel" class="hidden">
   <div class="barra">
@@ -203,6 +226,7 @@
       <div class="menu-in">
         <button id="nav-clientes" class="activo">Clientes</button>
         <button id="nav-revendedores" class="hidden">Revendedores</button>
+        <button id="nav-cuenta">Mi cuenta</button>
         <button class="salir" id="btn-salir">Salir</button>
       </div>
     </div>
@@ -341,12 +365,110 @@
   <div class="modal">
     <h3 id="mc2-titulo">Cargar créditos</h3>
     <p style="color:var(--gris); font-size:14px;" id="mc2-email"></p>
-    <label for="mc2-cantidad">Cantidad de créditos</label>
+    <label for="mc2-cantidad" id="mc2-label">Cantidad de créditos</label>
     <input id="mc2-cantidad" type="number" min="1" step="1" value="10">
     <div id="mc2-aviso" class="aviso"></div>
     <div class="fila-btn">
       <button class="btn-sec" id="mc2-cancelar">Cancelar</button>
       <button class="btn-pri" id="mc2-cargar">Cargar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MODAL EDITAR CLIENTE ======== -->
+<div id="modal-editar-cliente" class="modal-fondo hidden">
+  <div class="modal">
+    <h3>Editar cliente</h3>
+    <p style="color:var(--gris); font-size:14px;" id="ec-codigo"></p>
+    <label for="ec-nombre">Nombre del cliente</label>
+    <input id="ec-nombre" type="text">
+    <label for="ec-telefono">WhatsApp / teléfono</label>
+    <input id="ec-telefono" type="tel">
+    <div id="ec-aviso" class="aviso"></div>
+    <div class="fila-btn">
+      <button class="btn-sec" id="ec-cancelar">Cancelar</button>
+      <button class="btn-pri" id="ec-guardar">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MODAL DISPOSITIVOS DEL CLIENTE ======== -->
+<div id="modal-dispositivos" class="modal-fondo hidden">
+  <div class="modal">
+    <h3>Dispositivos conectados</h3>
+    <p style="color:var(--gris); font-size:14px;" id="dv-cliente"></p>
+    <div id="dv-aviso" class="aviso"></div>
+    <div id="dv-lista"></div>
+    <div class="fila-btn">
+      <button class="btn-pri" id="dv-cerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MODAL ELIMINAR CLIENTE ======== -->
+<div id="modal-eliminar-cliente" class="modal-fondo hidden">
+  <div class="modal">
+    <h3>Eliminar cliente</h3>
+    <p style="font-size:14px;">Vas a eliminar por completo a <b id="xc-nombre"></b> (código <b id="xc-codigo"></b>).</p>
+    <p class="nota">Se borra el cliente con su código y todos sus dispositivos vinculados. <b>Esta acción no se puede deshacer.</b></p>
+    <div id="xc-aviso" class="aviso"></div>
+    <div class="fila-btn">
+      <button class="btn-sec" id="xc-cancelar">Cancelar</button>
+      <button class="btn-danger" id="xc-eliminar">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MODAL EDITAR REVENDEDOR (dueño) ======== -->
+<div id="modal-editar-rev" class="modal-fondo hidden">
+  <div class="modal">
+    <h3>Editar revendedor</h3>
+    <label for="er-nombre">Nombre</label>
+    <input id="er-nombre" type="text" placeholder="Ej.: Juan Vendedor">
+    <label for="er-email">Email</label>
+    <input id="er-email" type="email" autocomplete="off">
+    <label for="er-telefono">Teléfono</label>
+    <input id="er-telefono" type="tel">
+    <label for="er-password">Nueva contraseña (opcional)</label>
+    <input id="er-password" type="password" autocomplete="new-password" placeholder="Dejala vacía para no cambiarla">
+    <p class="nota">Si cambiás el email, el revendedor va a ingresar con el email nuevo.</p>
+    <div id="er-aviso" class="aviso"></div>
+    <div class="fila-btn">
+      <button class="btn-sec" id="er-cancelar">Cancelar</button>
+      <button class="btn-pri" id="er-guardar">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MODAL ELIMINAR REVENDEDOR (dueño) ======== -->
+<div id="modal-eliminar-rev" class="modal-fondo hidden">
+  <div class="modal">
+    <h3>Eliminar revendedor</h3>
+    <p style="font-size:14px;">Vas a eliminar al revendedor <b id="xr-email"></b>.</p>
+    <p class="nota">Sus clientes y sus vendedores <b>no se borran</b>: pasan a estar a tu cargo (o al de quien lo creó). <b>Esta acción no se puede deshacer.</b></p>
+    <div id="xr-aviso" class="aviso"></div>
+    <div class="fila-btn">
+      <button class="btn-sec" id="xr-cancelar">Cancelar</button>
+      <button class="btn-danger" id="xr-eliminar">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MODAL MI CUENTA ======== -->
+<div id="modal-cuenta" class="modal-fondo hidden">
+  <div class="modal">
+    <h3>Mi cuenta</h3>
+    <p style="color:var(--gris); font-size:14px;" id="mp-email"></p>
+    <label for="mp-nombre">Nombre</label>
+    <input id="mp-nombre" type="text">
+    <label for="mp-telefono">Teléfono</label>
+    <input id="mp-telefono" type="tel">
+    <label for="mp-password">Nueva contraseña (opcional)</label>
+    <input id="mp-password" type="password" autocomplete="new-password" placeholder="Dejala vacía para no cambiarla">
+    <div id="mp-aviso" class="aviso"></div>
+    <div class="fila-btn">
+      <button class="btn-sec" id="mp-cancelar">Cancelar</button>
+      <button class="btn-pri" id="mp-guardar">Guardar</button>
     </div>
   </div>
 </div>
@@ -406,9 +528,9 @@
           }
           // Devuelve { data, error, status }. Un fallo de red rechaza la promesa,
           // igual que hacía supabase-js, para que los catch existentes avisen.
-          function pedir(ruta, cuerpo, token) {
+          function pedir(ruta, cuerpo, token, metodo) {
             return fetch(SUPABASE_URL + ruta, {
-              method: 'POST',
+              method: metodo || 'POST',
               headers: {
                 'apikey': SUPABASE_ANON_KEY,
                 'Authorization': 'Bearer ' + (token || SUPABASE_ANON_KEY),
@@ -477,6 +599,33 @@
                   .then(function () { return { error: null }; })
                   .catch(function () { return { error: null }; });
               },
+              // Cambia los datos del PROPIO usuario (p. ej. su contraseña)
+              // con PUT /auth/v1/user y el token de su sesión, como
+              // supabase-js. Sirve para "Mi cuenta": nadie puede cambiar
+              // la contraseña de otro por esta vía.
+              updateUser: function (atributos) {
+                function intentar() {
+                  var token = sesion && sesion.access_token;
+                  if (!token) {
+                    return Promise.resolve({ data: { user: null }, error: { message: 'Sin sesión activa', status: 401 } });
+                  }
+                  return pedir('/auth/v1/user', atributos || {}, token, 'PUT').then(function (res) {
+                    if (res.error) return { data: { user: null }, error: res.error, status: res.status };
+                    if (sesion && res.data) {
+                      sesion.user = res.data;
+                      guardarSesion(sesion);
+                    }
+                    return { data: { user: res.data }, error: null };
+                  });
+                }
+                return intentar().then(function (r) {
+                  if (!r.error || r.status !== 401 || !sesion || !sesion.refresh_token) return r;
+                  return refrescarSesion().then(function (s) {
+                    if (!s) return r;
+                    return intentar();
+                  });
+                });
+              },
               getSession: function () {
                 if (!sesion) sesion = leerSesionGuardada();
                 if (!sesion) return Promise.resolve({ data: { session: null }, error: null });
@@ -534,7 +683,8 @@
         // ============================================================
         function $(id) { return document.getElementById(id); }
         var vistaCargando = $('vista-cargando'), vistaLogin = $('vista-login'),
-            vistaPanel = $('vista-panel'), vistaPendiente = $('vista-pendiente');
+            vistaPanel = $('vista-panel'), vistaPendiente = $('vista-pendiente'),
+            vistaPausado = $('vista-pausado');
         var loginAviso = $('login-aviso'), panelAviso = $('panel-aviso'), revAviso = $('rev-aviso');
 
         var estado = { rol: null, creditos: 0, ilimitado: false, email: '' };
@@ -543,8 +693,13 @@
         var diasElegidos = 30;
         var creadoActual = null;
         var revCargandoPara = null;
-        var mc2Modo = 'cargar'; // 'cargar' (dueño → admin_cargar_creditos) | 'transferir' (a un vendedor propio)
+        var mc2Modo = 'cargar'; // 'cargar' (dueño → admin_cargar_creditos) | 'transferir' (a un vendedor propio) | 'fijar' (dueño → admin_set_creditos)
         var mc2Destino = null;
+        var clienteEditando = null;   // código en el modal Editar cliente
+        var dispCodigo = null;        // código en el modal Dispositivos
+        var clienteEliminando = null; // código en el modal Eliminar cliente
+        var revEditando = null;       // user_id en el modal Editar revendedor
+        var revEliminando = null;     // user_id en el modal Eliminar revendedor
 
         // ---------- Utilidades ----------
         function mostrarVista(nombre) {
@@ -552,6 +707,7 @@
           vistaLogin.classList.toggle('hidden', nombre !== 'login');
           vistaPanel.classList.toggle('hidden', nombre !== 'panel');
           vistaPendiente.classList.toggle('hidden', nombre !== 'pendiente');
+          vistaPausado.classList.toggle('hidden', nombre !== 'pausado');
         }
         function aviso(el, texto, tipo) {
           el.textContent = texto || '';
@@ -656,6 +812,8 @@
               actualizarBadge();
               mostrarVista('panel');
               cargarClientes();
+            } else if (e.rol === 'pausado') {
+              mostrarPausado();
             } else {
               if (e.rol === 'sin_registro') {
                 supabase.rpc('registrar_revendedor', {}).then(function () { mostrarPendiente(); });
@@ -666,6 +824,10 @@
         function mostrarPendiente() {
           $('pendiente-email').textContent = estado.email;
           mostrarVista('pendiente');
+        }
+        function mostrarPausado() {
+          $('pausado-email').textContent = estado.email;
+          mostrarVista('pausado');
         }
         function salir() {
           supabase.auth.signOut().then(function () {
@@ -724,6 +886,7 @@
         });
         $('btn-salir').addEventListener('click', salir);
         $('btn-pendiente-salir').addEventListener('click', salir);
+        $('btn-pausado-salir').addEventListener('click', salir);
 
         // ---------- Navegación ----------
         $('btn-menu').addEventListener('click', function () { $('menu').classList.toggle('abierto'); });
@@ -827,9 +990,12 @@
                 (wa ? '<a href="' + wa + '" target="_blank" rel="noopener"><button class="acc-wa" title="Enviar por WhatsApp">💬</button></a>' : '') +
                 '<span class="menu-acc"><button data-acc="menu" title="Más opciones">⋮</button>' +
                   '<span class="desp">' +
+                    '<button data-acc="editar">Editar datos</button>' +
+                    '<button data-acc="dispositivos">Dispositivos conectados</button>' +
                     '<button data-acc="lib-cel">Liberar celular</button>' +
                     '<button data-acc="lib-tv">Liberar TV</button>' +
                     '<button data-acc="activo">' + (c.activo ? 'Dar de baja' : 'Reactivar') + '</button>' +
+                    '<button data-acc="eliminar" class="peligro">Eliminar cliente</button>' +
                   '</span></span>' +
               '</div></td>';
             tr.setAttribute('data-codigo', c.codigo);
@@ -908,6 +1074,119 @@
               cargarClientes();
             });
           }
+          if (acc === 'editar') {
+            clienteEditando = codigo;
+            $('ec-codigo').textContent = 'Código: ' + formatearCodigo(c.codigo);
+            $('ec-nombre').value = c.nombre || '';
+            $('ec-telefono').value = c.telefono || '';
+            aviso($('ec-aviso'), '');
+            $('modal-editar-cliente').classList.remove('hidden');
+          }
+          if (acc === 'dispositivos') {
+            dispCodigo = codigo;
+            $('dv-cliente').textContent = (c.nombre || 'Cliente') + ' · Código ' + formatearCodigo(c.codigo);
+            aviso($('dv-aviso'), '');
+            $('modal-dispositivos').classList.remove('hidden');
+            cargarDispositivos();
+          }
+          if (acc === 'eliminar') {
+            clienteEliminando = codigo;
+            $('xc-nombre').textContent = c.nombre || 'este cliente';
+            $('xc-codigo').textContent = formatearCodigo(c.codigo);
+            aviso($('xc-aviso'), '');
+            $('modal-eliminar-cliente').classList.remove('hidden');
+          }
+        });
+
+        // ---------- Editar cliente, dispositivos y eliminar ----------
+        $('ec-cancelar').addEventListener('click', function () { $('modal-editar-cliente').classList.add('hidden'); });
+        $('ec-guardar').addEventListener('click', function () {
+          var nombre = $('ec-nombre').value.trim();
+          var tel = $('ec-telefono').value.trim();
+          if (!nombre) { aviso($('ec-aviso'), 'El nombre no puede quedar vacío.'); return; }
+          var btn = $('ec-guardar');
+          btn.disabled = true; btn.textContent = 'Guardando…';
+          supabase.rpc('panel_editar_cliente', { p_codigo: clienteEditando, p_nombre: nombre, p_telefono: tel }).then(function (res) {
+            btn.disabled = false; btn.textContent = 'Guardar';
+            if (res.error) { aviso($('ec-aviso'), errorRPC(res.error, 'No se pudieron guardar los datos.')); return; }
+            $('modal-editar-cliente').classList.add('hidden');
+            aviso(panelAviso, 'Datos del cliente actualizados.', 'ok');
+            cargarClientes();
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = 'Guardar';
+            aviso($('ec-aviso'), 'No se pudo guardar. Revisá tu conexión.');
+          });
+        });
+
+        // Dispositivos conectados por app, con liberar por dispositivo.
+        var NOMBRES_APP = { celular: '🎵 Celular (VYBRA música)', tv: '📺 TV', yt: '▶️ Tube', iptv: '🌐 IPTV' };
+        var ORDEN_APP = ['celular', 'tv', 'yt', 'iptv'];
+        function cargarDispositivos() {
+          var cont = $('dv-lista');
+          cont.innerHTML = '<div class="cargando">Cargando dispositivos…</div>';
+          supabase.rpc('panel_dispositivos', { p_codigo: dispCodigo }).then(function (res) {
+            if (res.error) { cont.innerHTML = ''; aviso($('dv-aviso'), errorRPC(res.error, 'No se pudieron cargar los dispositivos.')); return; }
+            var rows = res.data || [];
+            if (!rows.length) {
+              cont.innerHTML = '<div class="vacio">Sin dispositivos conectados.</div>';
+              return;
+            }
+            var html = '';
+            ORDEN_APP.forEach(function (app) {
+              var deApp = rows.filter(function (d) { return d.app === app; });
+              if (!deApp.length) return;
+              html += '<div class="dev-grupo"><h4>' + NOMBRES_APP[app] + ' (' + deApp.length + ' de 4)</h4>';
+              deApp.forEach(function (d) {
+                html += '<div class="dev-item"><span class="dev-id">' + esc(d.device) +
+                  '<span class="dev-fecha">Último acceso: ' + fmtFecha(d.ultimo_acceso) + ' ' + fmtHora(d.ultimo_acceso) + '</span></span>' +
+                  '<button data-dapp="' + esc(d.app) + '" data-ddev="' + esc(d.device) + '">Liberar</button></div>';
+              });
+              html += '</div>';
+            });
+            cont.innerHTML = html;
+          }).catch(function () {
+            cont.innerHTML = '';
+            aviso($('dv-aviso'), 'No se pudieron cargar. Revisá tu conexión.');
+          });
+        }
+        $('dv-lista').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-ddev]');
+          if (!btn) return;
+          btn.disabled = true; btn.textContent = 'Liberando…';
+          supabase.rpc('panel_liberar_dispositivo', {
+            p_codigo: dispCodigo,
+            p_app: btn.getAttribute('data-dapp'),
+            p_device: btn.getAttribute('data-ddev')
+          }).then(function (res) {
+            if (res.error) {
+              btn.disabled = false; btn.textContent = 'Liberar';
+              aviso($('dv-aviso'), errorRPC(res.error, 'No se pudo liberar el dispositivo.'));
+              return;
+            }
+            aviso($('dv-aviso'), 'Dispositivo liberado. Ese equipo va a tener que ingresar el código de nuevo.', 'ok');
+            cargarDispositivos();
+            cargarClientes();
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = 'Liberar';
+            aviso($('dv-aviso'), 'No se pudo liberar. Revisá tu conexión.');
+          });
+        });
+        $('dv-cerrar').addEventListener('click', function () { $('modal-dispositivos').classList.add('hidden'); });
+
+        $('xc-cancelar').addEventListener('click', function () { $('modal-eliminar-cliente').classList.add('hidden'); });
+        $('xc-eliminar').addEventListener('click', function () {
+          var btn = $('xc-eliminar');
+          btn.disabled = true; btn.textContent = 'Eliminando…';
+          supabase.rpc('panel_eliminar_cliente', { p_codigo: clienteEliminando }).then(function (res) {
+            btn.disabled = false; btn.textContent = 'Eliminar';
+            if (res.error) { aviso($('xc-aviso'), errorRPC(res.error, 'No se pudo eliminar el cliente.')); return; }
+            $('modal-eliminar-cliente').classList.add('hidden');
+            aviso(panelAviso, 'Cliente eliminado por completo.', 'ok');
+            cargarClientes();
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = 'Eliminar';
+            aviso($('xc-aviso'), 'No se pudo eliminar. Revisá tu conexión.');
+          });
         });
 
         // ---------- Nuevo cliente ----------
@@ -1007,18 +1286,31 @@
               var tr = document.createElement('tr');
               var est = r.ilimitado ? '<span class="pill" style="background:var(--violeta);">Dueño</span>'
                 : (r.aprobado ? '<span class="pill pill-activo">Aprobado</span>' : '<span class="pill pill-pronto">Pendiente</span>');
+              if (r.pausado) est += '<br><span class="pill pill-pausado" style="margin-top:3px;">Pausado</span>';
               tr.innerHTML =
                 '<td><div class="cli-nombre">' + esc(r.email) + '</div>' +
+                  (r.nombre ? '<div class="cli-sub">' + esc(r.nombre) + '</div>' : '') +
                   (r.padre_email ? '<div class="cli-sub">Creado por: ' + esc(r.padre_email) + '</div>' : '') + '</td>' +
                 '<td>' + est + '</td>' +
                 '<td>' + (r.ilimitado ? '∞' : r.creditos) + '</td>' +
                 '<td>' + (r.clientes || 0) + '</td>' +
                 '<td><div class="acciones">' +
                   (!r.aprobado ? '<button class="acc-renovar" data-racc="aprobar">✓ Aprobar</button>' : '') +
-                  (!r.ilimitado ? '<button data-racc="cargar">+ Créditos</button>' : '') +
+                  (!r.ilimitado ? '<button data-racc="cargar">+ Créditos</button>' +
+                    '<button data-racc="fijar">Fijar saldo</button>' +
+                    '<span class="menu-acc"><button data-racc="menu" title="Más opciones">⋮</button>' +
+                      '<span class="desp">' +
+                        '<button data-racc="editar">Editar datos</button>' +
+                        '<button data-racc="pausar">' + (r.pausado ? 'Reanudar' : 'Pausar') + '</button>' +
+                        '<button data-racc="eliminar" class="peligro">Eliminar revendedor</button>' +
+                      '</span></span>' : '') +
                 '</div></td>';
               tr.setAttribute('data-user', r.user_id);
               tr.setAttribute('data-email', r.email || '');
+              tr.setAttribute('data-nombre', r.nombre || '');
+              tr.setAttribute('data-telefono', r.telefono || '');
+              tr.setAttribute('data-creditos', r.creditos == null ? '' : String(r.creditos));
+              tr.setAttribute('data-pausado', r.pausado ? '1' : '');
               tb.appendChild(tr);
             });
             $('tabla-rev').classList.toggle('hidden', rows.length === 0);
@@ -1030,20 +1322,137 @@
           if (!btn) return;
           var tr = e.target.closest('tr');
           var user = tr.getAttribute('data-user'), email = tr.getAttribute('data-email');
-          if (btn.getAttribute('data-racc') === 'aprobar') {
+          var racc = btn.getAttribute('data-racc');
+          if (racc === 'menu') { btn.parentElement.querySelector('.desp').classList.toggle('abierto'); return; }
+          if (racc === 'aprobar') {
             supabase.rpc('admin_aprobar_revendedor', { p_user: user }).then(function (res) {
               if (res.error) { aviso(revAviso, errorRPC(res.error, 'No se pudo aprobar.')); return; }
               aviso(revAviso, 'Revendedor aprobado: ' + email, 'ok');
               cargarRevendedores();
             });
-          } else {
-            mc2Modo = 'cargar'; revCargandoPara = user; mc2Destino = null;
-            $('mc2-titulo').textContent = 'Cargar créditos';
-            $('mc2-cargar').textContent = 'Cargar';
+            return;
+          }
+          if (racc === 'cargar' || racc === 'fijar') {
+            mc2Modo = racc; revCargandoPara = user; mc2Destino = null;
+            $('mc2-titulo').textContent = racc === 'fijar' ? 'Editar créditos' : 'Cargar créditos';
+            $('mc2-cargar').textContent = racc === 'fijar' ? 'Guardar saldo' : 'Cargar';
+            $('mc2-label').textContent = racc === 'fijar' ? 'Saldo exacto (créditos)' : 'Cantidad de créditos';
             $('mc2-email').textContent = 'Revendedor: ' + email;
+            var inp = $('mc2-cantidad');
+            if (racc === 'fijar') {
+              inp.min = '0';
+              inp.value = tr.getAttribute('data-creditos') || '0';
+            } else {
+              inp.min = '1';
+              inp.value = '10';
+            }
             aviso($('mc2-aviso'), '');
             $('modal-creditos').classList.remove('hidden');
+            return;
           }
+          if (racc === 'pausar') {
+            var estabaPausado = tr.getAttribute('data-pausado') === '1';
+            supabase.rpc('admin_pausar_revendedor', { p_user: user, p_pausado: !estabaPausado }).then(function (res) {
+              if (res.error) { aviso(revAviso, errorRPC(res.error, 'No se pudo cambiar la pausa.')); return; }
+              aviso(revAviso, estabaPausado
+                ? 'Revendedor reanudado: ' + email + '. Ya puede entrar al panel.'
+                : 'Revendedor pausado: ' + email + '. No va a poder entrar al panel hasta que lo reanudes.', 'ok');
+              cargarRevendedores();
+            });
+            return;
+          }
+          if (racc === 'editar') {
+            revEditando = user;
+            $('er-nombre').value = tr.getAttribute('data-nombre') || '';
+            $('er-email').value = email || '';
+            $('er-telefono').value = tr.getAttribute('data-telefono') || '';
+            $('er-password').value = '';
+            aviso($('er-aviso'), '');
+            $('modal-editar-rev').classList.remove('hidden');
+            return;
+          }
+          if (racc === 'eliminar') {
+            revEliminando = user;
+            $('xr-email').textContent = email;
+            aviso($('xr-aviso'), '');
+            $('modal-eliminar-rev').classList.remove('hidden');
+          }
+        });
+
+        // ----- Editar y eliminar revendedor (dueño) -----
+        $('er-cancelar').addEventListener('click', function () { $('modal-editar-rev').classList.add('hidden'); });
+        $('er-guardar').addEventListener('click', function () {
+          var nombre = $('er-nombre').value.trim();
+          var email = $('er-email').value.trim().toLowerCase();
+          var tel = $('er-telefono').value.trim();
+          var pass = $('er-password').value;
+          if (!email) { aviso($('er-aviso'), 'El email no puede quedar vacío.'); return; }
+          if (pass && pass.length < 6) { aviso($('er-aviso'), 'La contraseña nueva tiene que tener al menos 6 caracteres.'); return; }
+          var btn = $('er-guardar');
+          btn.disabled = true; btn.textContent = 'Guardando…';
+          supabase.rpc('admin_editar_revendedor', { p_user: revEditando, p_email: email, p_telefono: tel, p_nombre: nombre }).then(function (res) {
+            if (res.error) {
+              btn.disabled = false; btn.textContent = 'Guardar';
+              aviso($('er-aviso'), errorRPC(res.error, 'No se pudieron guardar los datos.'));
+              return;
+            }
+            var notas = [];
+            var huboProblema = false;
+            if (res.data === 'ok_solo_panel') {
+              huboProblema = true;
+              notas.push('El email se cambió solo en la lista del panel: el ingreso sigue siendo con el email anterior (el cambio de email de acceso no se pudo aplicar).');
+            }
+            function terminar() {
+              btn.disabled = false; btn.textContent = 'Guardar';
+              $('modal-editar-rev').classList.add('hidden');
+              aviso(revAviso, 'Datos de ' + email + ' actualizados.' + (notas.length ? ' ' + notas.join(' ') : ''), huboProblema ? 'error' : 'ok');
+              cargarRevendedores();
+            }
+            if (!pass) { terminar(); return; }
+            supabase.rpc('admin_set_password_revendedor', { p_user: revEditando, p_password: pass }).then(function (r2) {
+              if (r2.error) {
+                huboProblema = true;
+                var t = ((r2.error && r2.error.message) || '').toLowerCase();
+                notas.push(t.indexOf('password_corta') !== -1
+                  ? 'La contraseña no se cambió: es muy corta.'
+                  : 'La contraseña no se pudo cambiar desde el panel.');
+              } else if (r2.data !== 'ok') {
+                huboProblema = true;
+                notas.push('La contraseña no se pudo cambiar desde el panel en este proyecto.');
+              } else {
+                notas.push('Contraseña actualizada.');
+              }
+              terminar();
+            }).catch(function () {
+              huboProblema = true;
+              notas.push('La contraseña no se pudo cambiar (error de conexión).');
+              terminar();
+            });
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = 'Guardar';
+            aviso($('er-aviso'), 'No se pudo guardar. Revisá tu conexión.');
+          });
+        });
+        $('xr-cancelar').addEventListener('click', function () { $('modal-eliminar-rev').classList.add('hidden'); });
+        $('xr-eliminar').addEventListener('click', function () {
+          var btn = $('xr-eliminar');
+          btn.disabled = true; btn.textContent = 'Eliminando…';
+          supabase.rpc('admin_eliminar_revendedor', { p_user: revEliminando }).then(function (res) {
+            btn.disabled = false; btn.textContent = 'Eliminar';
+            if (res.error) { aviso($('xr-aviso'), errorRPC(res.error, 'No se pudo eliminar el revendedor.')); return; }
+            $('modal-eliminar-rev').classList.add('hidden');
+            if (res.data === 'completo') {
+              aviso(revAviso, 'Revendedor eliminado por completo: se borró su cuenta y su acceso al panel.', 'ok');
+            } else if (res.data === 'solo_panel') {
+              aviso(revAviso, 'Se eliminó al revendedor del panel y sus clientes y vendedores pasaron a tu cargo, pero su cuenta de ingreso no se pudo borrar desde acá: para borrarla del todo, eliminala desde Supabase → Authentication → Users.');
+            } else {
+              aviso(revAviso, 'No se pudo eliminar: no podés eliminarte a vos mismo.');
+            }
+            cargarRevendedores();
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = 'Eliminar';
+            aviso($('xr-aviso'), 'No se pudo eliminar. Revisá tu conexión.');
+          });
         });
 
         // ----- Lista del revendedor: sus vendedores directos -----
@@ -1082,6 +1491,9 @@
           mc2Modo = 'transferir'; mc2Destino = tr.getAttribute('data-user'); revCargandoPara = null;
           $('mc2-titulo').textContent = 'Transferir créditos';
           $('mc2-cargar').textContent = 'Transferir';
+          $('mc2-label').textContent = 'Cantidad de créditos';
+          $('mc2-cantidad').min = '1';
+          $('mc2-cantidad').value = '10';
           $('mc2-email').textContent = 'Para: ' + tr.getAttribute('data-email') +
             (estado.ilimitado ? ' · Tu saldo: ∞' : ' · Tu saldo: ' + estado.creditos + ' créditos');
           aviso($('mc2-aviso'), '');
@@ -1090,6 +1502,16 @@
         $('mc2-cancelar').addEventListener('click', function () { $('modal-creditos').classList.add('hidden'); });
         $('mc2-cargar').addEventListener('click', function () {
           var cant = parseInt($('mc2-cantidad').value, 10);
+          if (mc2Modo === 'fijar') {
+            if (isNaN(cant) || cant < 0) { aviso($('mc2-aviso'), 'Escribí un saldo válido (0 o más).'); return; }
+            supabase.rpc('admin_set_creditos', { p_user: revCargandoPara, p_cantidad: cant }).then(function (res) {
+              if (res.error) { aviso($('mc2-aviso'), errorRPC(res.error, 'No se pudo fijar el saldo.')); return; }
+              $('modal-creditos').classList.add('hidden');
+              aviso(revAviso, 'Saldo actualizado: quedó en ' + cant + ' créditos.', 'ok');
+              cargarRevendedores();
+            });
+            return;
+          }
           if (!cant || cant < 1) { aviso($('mc2-aviso'), 'Escribí una cantidad válida.'); return; }
           if (mc2Modo === 'transferir') {
             supabase.rpc('transferir_creditos', { p_destino: mc2Destino, p_cantidad: cant }).then(function (res) {
@@ -1181,6 +1603,54 @@
           }).catch(function () {
             btn.disabled = false; btn.textContent = textoBotonAlta();
             aviso(revAviso, 'No se pudo crear la cuenta. Revisá tu conexión e intentá de nuevo.');
+          });
+        });
+
+        // ---------- Mi cuenta (perfil propio + mi contraseña) ----------
+        $('nav-cuenta').addEventListener('click', function () {
+          $('menu').classList.remove('abierto');
+          aviso($('mp-aviso'), '');
+          $('mp-password').value = '';
+          $('mp-email').textContent = estado.email;
+          $('mp-nombre').value = ''; $('mp-telefono').value = '';
+          $('modal-cuenta').classList.remove('hidden');
+          supabase.rpc('mi_perfil', {}).then(function (res) {
+            if (res.error || !res.data) return;
+            $('mp-nombre').value = res.data.nombre || '';
+            $('mp-telefono').value = res.data.telefono || '';
+            if (res.data.email) $('mp-email').textContent = res.data.email +
+              (res.data.ilimitado ? ' · Créditos: ∞' : ' · Créditos: ' + (res.data.creditos || 0));
+          });
+        });
+        $('mp-cancelar').addEventListener('click', function () { $('modal-cuenta').classList.add('hidden'); });
+        $('mp-guardar').addEventListener('click', function () {
+          var nombre = $('mp-nombre').value.trim();
+          var tel = $('mp-telefono').value.trim();
+          var pass = $('mp-password').value;
+          if (pass && pass.length < 6) { aviso($('mp-aviso'), 'La contraseña nueva tiene que tener al menos 6 caracteres.'); return; }
+          var btn = $('mp-guardar');
+          btn.disabled = true; btn.textContent = 'Guardando…';
+          supabase.rpc('actualizar_mi_perfil', { p_nombre: nombre, p_telefono: tel }).then(function (res) {
+            if (res.error) {
+              btn.disabled = false; btn.textContent = 'Guardar';
+              aviso($('mp-aviso'), errorRPC(res.error, 'No se pudo guardar tu perfil.'));
+              return;
+            }
+            function terminar(notaPass) {
+              btn.disabled = false; btn.textContent = 'Guardar';
+              $('modal-cuenta').classList.add('hidden');
+              aviso(panelAviso, 'Tu cuenta quedó actualizada.' + (notaPass ? ' ' + notaPass : ''), notaPass && notaPass.indexOf('no se pudo') !== -1 ? 'error' : 'ok');
+            }
+            if (!pass) { terminar(''); return; }
+            // Mi contraseña se cambia por la API de Auth con MI sesión:
+            // nadie puede cambiar la de otro desde acá.
+            supabase.auth.updateUser({ password: pass }).then(function (r2) {
+              if (r2.error) terminar('Tu contraseña no se pudo cambiar: ' + mensajeAuth(r2.error, 'probá de nuevo.'));
+              else terminar('Contraseña actualizada.');
+            }).catch(function () { terminar('Tu contraseña no se pudo cambiar (error de conexión).'); });
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = 'Guardar';
+            aviso($('mp-aviso'), 'No se pudo guardar. Revisá tu conexión.');
           });
         });
 
