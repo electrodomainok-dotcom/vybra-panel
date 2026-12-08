@@ -66,6 +66,11 @@
   .pill-pronto{background:#ffd23e; color:var(--ambar-t);} .pill-baja{background:#8a8898;}
   .pill-dev{background:#efe7fd; color:#5b21a8; font-weight:600; margin:1px 2px 1px 0;}
   .pill-dev-off{background:#f0f0f3; color:#9a98a8; font-weight:600; margin:1px 2px 1px 0;}
+  .plats{display:flex; gap:4px; flex-wrap:wrap; margin-top:6px;}
+  .plat{border:1px solid var(--borde); border-radius:999px; padding:3px 9px; font-size:12px; font-weight:600;
+    cursor:pointer; background:#efe7fd; color:#5b21a8; white-space:nowrap;}
+  .plat:hover{border-color:var(--violeta);}
+  .plat.off{background:#f0f0f3; color:#9a98a8; text-decoration:line-through; opacity:.6;}
   .venc small{display:block; color:var(--gris); font-size:12px;}
   .acciones{display:flex; gap:0; white-space:nowrap;}
   .acciones button{border:1px solid var(--borde); background:#fff; padding:7px 10px; font-size:13px;}
@@ -719,6 +724,18 @@
             var devs =
               (c.device_id ? '<span class="pill pill-dev">📱 Celular</span>' : '<span class="pill pill-dev-off">📱 —</span>') +
               (c.device_tv ? '<span class="pill pill-dev">📺 TV</span>' : '<span class="pill pill-dev-off">📺 —</span>');
+            // Plataformas habilitadas para este cliente: clic = habilitar/deshabilitar solo esa app.
+            var defsPlat = [
+              ['celular', '🎵 Música', 'app_celular'],
+              ['tv', '📺 TV', 'app_tv'],
+              ['yt', '▶️ Tube', 'app_yt'],
+              ['iptv', '🌐 IPTV', 'app_iptv']
+            ];
+            var plats = '<div class="plats">' + defsPlat.map(function (d) {
+              var on = c[d[2]] !== false; // sin dato (panel viejo en caché) = habilitada
+              return '<button class="plat' + (on ? '' : ' off') + '" data-acc="plat" data-app="' + d[0] +
+                '" title="' + (on ? 'Deshabilitar' : 'Habilitar') + ' ' + d[1] + ' para este cliente">' + d[1] + '</button>';
+            }).join('') + '</div>';
             var wa = linkWhatsApp(c);
             tr.innerHTML =
               '<td><div class="cli-nombre">' + esc(c.nombre) + '</div>' +
@@ -727,7 +744,7 @@
               '<td><span class="codigo" data-acc="copiar" title="Copiar código">' + formatearCodigo(c.codigo) + '</span></td>' +
               '<td>' + pills + '</td>' +
               '<td class="venc">' + fmtFecha(c.vencimiento) + '<small>' + fmtHora(c.vencimiento) + '</small></td>' +
-              '<td>' + devs + '</td>' +
+              '<td>' + devs + plats + '</td>' +
               '<td><div class="acciones">' +
                 '<button class="acc-copiar" data-acc="copiar" title="Copiar código">📋</button>' +
                 '<button class="acc-renovar" data-acc="renovar" title="Renovar 30 días">↻ Renovar</button>' +
@@ -794,6 +811,17 @@
             supabase.rpc('panel_liberar', { p_codigo: codigo, p_cual: acc === 'lib-tv' ? 'tv' : 'celular' }).then(function (res) {
               if (res.error) { aviso(panelAviso, errorRPC(res.error, 'No se pudo liberar.')); return; }
               aviso(panelAviso, 'Dispositivo liberado. El cliente puede usar su código en otro equipo.', 'ok');
+              cargarClientes();
+            });
+          }
+          if (acc === 'plat') {
+            var appP = btn.getAttribute('data-app');
+            var campoP = { celular: 'app_celular', tv: 'app_tv', yt: 'app_yt', iptv: 'app_iptv' }[appP];
+            var nombreP = { celular: 'Música', tv: 'TV', yt: 'Tube', iptv: 'IPTV' }[appP];
+            var estabaOn = c[campoP] !== false;
+            supabase.rpc('panel_set_plataforma', { p_codigo: codigo, p_app: appP, p_habilitada: !estabaOn }).then(function (res) {
+              if (res.error) { aviso(panelAviso, errorRPC(res.error, 'No se pudo cambiar la plataforma.')); return; }
+              aviso(panelAviso, nombreP + (estabaOn ? ' deshabilitada' : ' habilitada') + ' para este cliente.', 'ok');
               cargarClientes();
             });
           }
