@@ -140,6 +140,7 @@
   .btn-danger{flex:1; background:var(--rojo); color:#fff; border:none; border-radius:10px; padding:12px; font-size:15px; font-weight:700;}
   .menu-acc .desp button.peligro{color:var(--rojo); font-weight:600;}
   .pill-pausado{background:#8a8898;}
+.pill-demo{background:#ff7a1a;}
   .dev-grupo{margin-top:14px;}
   .dev-grupo h4{font-size:14px; margin-bottom:6px;}
   .dev-item{display:flex; align-items:center; gap:10px; border:1px solid var(--borde); border-radius:9px; padding:8px 11px; margin-bottom:6px;}
@@ -238,6 +239,7 @@
       <div class="titulo-fila">
         <h1>Gestión de Clientes</h1>
         <button class="btn-nuevo" id="btn-nuevo">+ Nuevo Cliente</button>
+        <button class="btn-nuevo" id="btn-demo" style="background:#ff7a1a;">🎁 Dar demo</button>
       </div>
       <div class="tarjeta">
         <div class="filtros">
@@ -360,6 +362,41 @@
   </div>
 </div>
 
+<!-- ======== MODAL DAR DEMO ======== -->
+<div id="modal-demo" class="modal-fondo hidden">
+  <div class="modal">
+    <div id="dm-form">
+      <h3>🎁 Dar demo del pack VYBRA</h3>
+      <label for="dm-nombre">Nombre del cliente</label>
+      <input id="dm-nombre" type="text" placeholder="Ej.: Juan Pérez">
+      <label for="dm-telefono">WhatsApp (opcional)</label>
+      <input id="dm-telefono" type="tel" placeholder="Ej.: 11 5555 5555">
+      <label>Duración de la demo</label>
+      <div class="chips" id="dm-horas">
+        <button data-horas="1" class="sel">1 hora</button>
+        <button data-horas="2">2 horas</button>
+        <button data-horas="3">3 horas</button>
+        <button data-horas="4">4 horas</button>
+      </div>
+      <div class="costo">Sin costo: la demo no consume créditos. El código vence a la hora exacta y sirve para todas las apps del pack.</div>
+      <div id="dm-aviso" class="aviso"></div>
+      <div class="fila-btn">
+        <button class="btn-sec" id="dm-cancelar">Cancelar</button>
+        <button class="btn-pri" id="dm-crear">Crear demo</button>
+      </div>
+    </div>
+    <div id="dm-listo" class="hidden">
+      <h3>¡Demo creada!</h3>
+      <p style="color:var(--gris); font-size:14px;">Pasale este código a tu cliente. Es una demo del pack VYBRA por <b id="dm-duracion"></b>: vence a la hora exacta.</p>
+      <div class="codigo-grande" id="dm-codigo"></div>
+      <div class="fila-btn">
+        <button class="btn-sec" id="dm-copiar">Copiar código</button>
+        <button class="btn-pri" id="dm-wa">Enviar por WhatsApp</button>
+      </div>
+      <button class="link-btn" id="dm-cerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
 <!-- ======== MODAL CARGAR CRÉDITOS ======== -->
 <div id="modal-creditos" class="modal-fondo hidden">
   <div class="modal">
@@ -960,6 +997,8 @@
             var pills = '<span class="pill ' + est.clase + '">' + est.texto + '</span>';
             if (est.clave === 'activo' && dr !== null && dr <= 7)
               pills += '<br><span class="pill pill-pronto" style="margin-top:3px;">Vence pronto</span>';
+            var esDemo = c.creado && c.vencimiento && (parseFecha(c.vencimiento) - parseFecha(c.creado)) <= 4.05 * 3600000;
+            if (esDemo) pills += '<br><span class="pill pill-demo" style="margin-top:3px;">🎁 DEMO</span>';
             var devs =
               (c.device_id ? '<span class="pill pill-dev">📱 Celular</span>' : '<span class="pill pill-dev-off">📱 —</span>') +
               (c.device_tv ? '<span class="pill pill-dev">📺 TV</span>' : '<span class="pill pill-dev-off">📺 —</span>');
@@ -1236,7 +1275,58 @@
           if (!creadoActual) return;
           var link = linkWhatsApp(creadoActual);
           if (link) window.open(link, '_blank');
-          else aviso(panelAviso, 'Este cliente no tiene WhatsApp cargado. Copiale el código: ' + creadoActual.codigo);
+                    else aviso(panelAviso, 'Este cliente no tiene WhatsApp cargado. Copiale el código: ' + creadoActual.codigo);
+        });
+        // ---------- Dar demo (1 a 4 horas, sin créditos) ----------
+        var horasDemo = 1;
+        function abrirModalDemo() {
+          horasDemo = 1;
+          $('dm-form').classList.remove('hidden'); $('dm-listo').classList.add('hidden');
+          $('dm-nombre').value = ''; $('dm-telefono').value = ''; aviso($('dm-aviso'), '');
+          document.querySelectorAll('#dm-horas button').forEach(function (b) {
+            b.classList.toggle('sel', b.getAttribute('data-horas') === '1');
+          });
+          $('modal-demo').classList.remove('hidden');
+        }
+        $('btn-demo').addEventListener('click', abrirModalDemo);
+        $('dm-cancelar').addEventListener('click', function () { $('modal-demo').classList.add('hidden'); });
+        $('dm-cerrar').addEventListener('click', function () { $('modal-demo').classList.add('hidden'); });
+        $('dm-horas').addEventListener('click', function (e) {
+          var b = e.target.closest('button[data-horas]');
+          if (!b) return;
+          horasDemo = parseInt(b.getAttribute('data-horas'), 10);
+          document.querySelectorAll('#dm-horas button').forEach(function (x) { x.classList.toggle('sel', x === b); });
+        });
+        $('dm-crear').addEventListener('click', function () {
+          var nombre = $('dm-nombre').value.trim();
+          var tel = $('dm-telefono').value.trim();
+          if (!nombre) { aviso($('dm-aviso'), 'Escribí el nombre del cliente.'); return; }
+          var btn = $('dm-crear');
+          btn.disabled = true; btn.textContent = 'Creando…';
+          supabase.rpc('panel_crear_demo', { p_nombre: nombre, p_telefono: tel, p_horas: horasDemo }).then(function (res) {
+            btn.disabled = false; btn.textContent = 'Crear demo';
+            if (res.error) { aviso($('dm-aviso'), errorRPC(res.error, 'No se pudo crear la demo.')); return; }
+            creadoActual = { nombre: nombre, telefono: tel, codigo: res.data, vencimiento: new Date(Date.now() + horasDemo * 3600000).toISOString() };
+            $('dm-codigo').textContent = formatearCodigo(res.data);
+            $('dm-duracion').textContent = horasDemo + (horasDemo === 1 ? ' hora' : ' horas');
+            $('dm-form').classList.add('hidden'); $('dm-listo').classList.remove('hidden');
+            cargarClientes();
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = 'Crear demo';
+            aviso($('dm-aviso'), 'No se pudo crear. Revisá tu conexión.');
+          });
+        });
+        $('dm-copiar').addEventListener('click', function () {
+          if (creadoActual && navigator.clipboard) navigator.clipboard.writeText(creadoActual.codigo);
+          aviso(panelAviso, 'Código copiado.', 'ok');
+        });
+        $('dm-wa').addEventListener('click', function () {
+          if (!creadoActual) return;
+          var num = limpiarTelefono(creadoActual.telefono);
+          if (!num) { aviso(panelAviso, 'Este cliente no tiene WhatsApp cargado. Copiale el código: ' + creadoActual.codigo); return; }
+          var msg = 'Hola ' + creadoActual.nombre + ', te paso tu demo del pack VYBRA. Tu código de acceso es ' + creadoActual.codigo +
+                    '. Vence hoy a las ' + fmtHora(creadoActual.vencimiento) + '. ¡Que lo disfrutes!';
+          window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(msg), '_blank');
         });
 
         // ---------- Revendedores y vendedores (jerarquía) ----------
