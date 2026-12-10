@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VYBRA · Panel de clientes</title>
+<meta name="theme-color" content="#7c3aed">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VYBRA Panel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <style>
   :root{
     --violeta:#7b1fe0; --violeta2:#9d2cff; --oscuro:#17102a; --barra:#14101f;
@@ -149,7 +157,34 @@
   .dev-item button{border:1px solid var(--borde); background:#fff; border-radius:8px; padding:6px 11px; font-size:13px; font-weight:600; flex:none;}
   .modal .nota{color:var(--gris); font-size:13px; margin-top:6px;}
   .modal .nota b{color:var(--texto);}
-  @media (max-width:640px){ .uemail{display:none;} h1{font-size:24px;} }
+  /* ---------- Dashboard ---------- */
+.dash{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:18px;}
+.dash-card{border-radius:12px; padding:18px 20px; color:#fff; box-shadow:0 2px 8px rgba(20,15,50,.12);}
+.dash-card .dash-titulo{font-size:15px; font-weight:700;}
+.dash-card .dash-num{font-size:38px; font-weight:800; line-height:1.15; margin-top:2px;}
+.dash-card .dash-sub{font-size:13px; opacity:.92; margin-top:2px;}
+.dash-verde{background:var(--verde);}
+.dash-rojo{background:var(--rojo);}
+.dash-ambar{background:var(--ambar); color:var(--ambar-t);}
+.dash-ambar .dash-sub{opacity:.85;}
+@media (max-width:640px){ .dash{grid-template-columns:1fr;} }
+/* ---------- Apps Disponibles ---------- */
+.apps-titulo{font-size:20px; font-weight:800; margin:26px 0 4px;}
+.apps-sub{color:var(--gris); font-size:14px; margin-bottom:12px;}
+.apps-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:14px;}
+@media (max-width:640px){ .apps-grid{grid-template-columns:1fr;} }
+.app-card{background:#fff; border:1px solid var(--borde); border-radius:12px; overflow:hidden; box-shadow:0 1px 4px rgba(20,15,50,.05);}
+.app-head{background:linear-gradient(135deg,var(--violeta),var(--violeta2)); color:#fff; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px;}
+.app-head h3{font-size:16px; font-weight:700;}
+.app-head .btn-copiar-head{background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.45); color:#fff;}
+.app-body{padding:14px;}
+.app-desc{font-size:14px; color:var(--texto); margin-bottom:12px;}
+.app-fila{display:flex; align-items:center; gap:8px; margin-top:8px;}
+.app-fila label{font-size:13px; font-weight:700; flex:0 0 52px;}
+.app-fila input{flex:1; min-width:0; border:1px solid var(--borde); border-radius:8px; padding:8px 10px; font-size:13px; background:#fafafc; color:var(--texto);}
+.btn-copiar{background:#efe7fd; border:1px solid #d9c2ff; color:#5b21a8; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:700; white-space:nowrap;}
+.btn-copiar:hover{border-color:var(--violeta);}
+@media (max-width:640px){ .uemail{display:none;} h1{font-size:24px;} }
 </style>
 </head>
 <body>
@@ -236,7 +271,62 @@
   <div class="cont">
     <!-- Sección clientes -->
     <div id="seccion-clientes">
-      <div class="titulo-fila">
+      <!-- Dashboard: visible para el dueño y para los revendedores; los totales se calculan del array clientes ya cargado (cada revendedor ve solo sus clientes). -->
+<div class="dash">
+<div class="dash-card dash-verde">
+<div class="dash-titulo">Usuarios Activos</div>
+<div class="dash-num" id="dash-activos">0</div>
+<div class="dash-sub">Clientes con servicio activo.</div>
+</div>
+<div class="dash-card dash-rojo">
+<div class="dash-titulo">Usuarios Vencidos</div>
+<div class="dash-num" id="dash-vencidos">0</div>
+<div class="dash-sub">Clientes que requieren renovación.</div>
+</div>
+<div class="dash-card dash-ambar">
+<div class="dash-titulo">Vencen pronto (7 días)</div>
+<div class="dash-num" id="dash-pronto">0</div>
+<div class="dash-sub">Atención requerida pronto.</div>
+</div>
+</div>
+<!-- Apps Disponibles: las mismas para todos los usuarios del panel. -->
+<h2 class="apps-titulo">📱 Apps Disponibles</h2>
+<p class="apps-sub">Descargá las aplicaciones del pack VYBRA con el código de tu cliente.</p>
+<div class="apps-grid" id="apps-disponibles">
+<div class="app-card">
+<div class="app-head"><h3>Catálogo Completo</h3><button class="btn-copiar btn-copiar-head" data-copiar="http://aftv.news/6255446" title="Copiar enlace">📋</button></div>
+<div class="app-body">
+<p class="app-desc">Página con todas las aplicaciones del pack VYBRA para descargar.</p>
+<div class="app-fila"><label>URL:</label><input type="text" readonly value="http://aftv.news/6255446"><button class="btn-copiar" data-copiar="http://aftv.news/6255446">Copiar</button></div>
+<div class="app-fila"><label>Código:</label><input type="text" readonly value="6255446"><button class="btn-copiar" data-copiar="6255446">Copiar</button></div>
+</div>
+</div>
+<div class="app-card">
+<div class="app-head"><h3>VybraTube TV</h3><button class="btn-copiar btn-copiar-head" data-copiar="http://aftv.news/8195455" title="Copiar enlace">📋</button></div>
+<div class="app-body">
+<p class="app-desc">Videos de YouTube en tu TV y TV Box, sin anuncios.</p>
+<div class="app-fila"><label>URL:</label><input type="text" readonly value="http://aftv.news/8195455"><button class="btn-copiar" data-copiar="http://aftv.news/8195455">Copiar</button></div>
+<div class="app-fila"><label>Código:</label><input type="text" readonly value="8195455"><button class="btn-copiar" data-copiar="8195455">Copiar</button></div>
+</div>
+</div>
+<div class="app-card">
+<div class="app-head"><h3>VybraTube Celular</h3><button class="btn-copiar btn-copiar-head" data-copiar="http://aftv.news/2054438" title="Copiar enlace">📋</button></div>
+<div class="app-body">
+<p class="app-desc">Videos de YouTube en tu celular, sin anuncios.</p>
+<div class="app-fila"><label>URL:</label><input type="text" readonly value="http://aftv.news/2054438"><button class="btn-copiar" data-copiar="http://aftv.news/2054438">Copiar</button></div>
+<div class="app-fila"><label>Código:</label><input type="text" readonly value="2054438"><button class="btn-copiar" data-copiar="2054438">Copiar</button></div>
+</div>
+</div>
+<div class="app-card">
+<div class="app-head"><h3>Vybra Music</h3><button class="btn-copiar btn-copiar-head" data-copiar="http://aftv.news/6561514" title="Copiar enlace">📋</button></div>
+<div class="app-body">
+<p class="app-desc">Tu música. Sin límites.</p>
+<div class="app-fila"><label>URL:</label><input type="text" readonly value="http://aftv.news/6561514"><button class="btn-copiar" data-copiar="http://aftv.news/6561514">Copiar</button></div>
+<div class="app-fila"><label>Código:</label><input type="text" readonly value="6561514"><button class="btn-copiar" data-copiar="6561514">Copiar</button></div>
+</div>
+</div>
+</div>
+<div class="titulo-fila">
         <h1>Gestión de Clientes</h1>
         <button class="btn-nuevo" id="btn-nuevo">+ Nuevo Cliente</button>
         <button class="btn-nuevo" id="btn-demo" style="background:#ff7a1a;">🎁 Dar demo</button>
@@ -1002,8 +1092,40 @@ function formatearCodigo(codigo) {
             return true;
           });
         }
-        function dibujarClientes() {
-          var lista = filtrados();
+        // ---------- Dashboard y Apps Disponibles ----------
+// Los totales se calculan del array clientes ya cargado: el dueño ve
+// todos sus clientes y cada revendedor solo los suyos (panel_clientes
+// ya devuelve solo sus clientes), así el dashboard es el mismo para todos.
+function actualizarDashboard() {
+var activos = 0, vencidos = 0, pronto = 0;
+clientes.forEach(function (c) {
+var est = estadoDe(c), dr = diasRestantes(c);
+if (est.clave === 'activo') { activos++; if (dr !== null && dr <= 7) pronto++; }
+else if (est.clave === 'vencido') vencidos++;
+});
+$('dash-activos').textContent = activos;
+$('dash-vencidos').textContent = vencidos;
+$('dash-pronto').textContent = pronto;
+}
+function copiarTexto(texto, mensaje) {
+function listo() { aviso(panelAviso, mensaje || 'Copiado.', 'ok'); }
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(texto).then(listo, function () { listo(); });
+} else {
+var t = document.createElement('textarea');
+t.value = texto; document.body.appendChild(t); t.select();
+try { document.execCommand('copy'); } catch (e) { /* sin portapapeles */ }
+document.body.removeChild(t); listo();
+}
+}
+$('apps-disponibles').addEventListener('click', function (e) {
+var b = e.target.closest('[data-copiar]');
+if (!b) return;
+copiarTexto(b.getAttribute('data-copiar'));
+});
+function dibujarClientes() {
+          actualizarDashboard();
+var lista = filtrados();
           var total = lista.length;
           var paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
           if (pagina > paginas) pagina = paginas;
