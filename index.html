@@ -436,9 +436,9 @@
       <input id="mc-telefono" type="tel" placeholder="Ej.: 11 5555 5555">
       <label>Duración</label>
       <div class="chips" id="mc-dias">
-        <button data-dias="30" class="sel">30 días</button>
-        <button data-dias="60">60 días</button>
-        <button data-dias="90">90 días</button>
+        <button data-dias="31" class="sel">31 días</button>
+        <button data-dias="62">62 días</button>
+        <button data-dias="93">93 días</button>
       </div>
       <div class="costo" id="mc-costo"></div>
       <div id="mc-aviso" class="aviso"></div>
@@ -825,7 +825,7 @@
         var estado = { rol: null, creditos: 0, ilimitado: false, email: '' };
         var clientes = [];
         var pagina = 1, POR_PAGINA = 20;
-        var diasElegidos = 30;
+        var diasElegidos = 31;
         var creadoActual = null;
         var revCargandoPara = null;
         var mc2Modo = 'cargar'; // 'cargar' (dueño → admin_cargar_creditos) | 'transferir' (a un vendedor propio) | 'fijar' (dueño → admin_set_creditos)
@@ -918,7 +918,7 @@ function formatearCodigo(codigo) {
                     '. Vence el ' + fmtFecha(c.vencimiento) + '. ¡Gracias!';
           return 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg);
         }
-        function costo(dias) { return Math.max(1, Math.ceil(dias / 30)); }
+        function costo(dias) { return Math.max(1, Math.ceil(dias / 31)); }
         function textoCosto(dias) {
           if (estado.ilimitado) return 'Sin costo para vos (créditos ilimitados).';
           var c = costo(dias);
@@ -1175,7 +1175,7 @@ var lista = filtrados();
               '<td>' + devs + plats + '</td>' +
               '<td><div class="acciones">' +
                 '<button class="acc-copiar" data-acc="copiar" title="Copiar código">📋</button>' +
-                '<button class="acc-renovar" data-acc="renovar" title="Renovar 30 días">↻ Renovar</button>' +
+                '<button class="acc-renovar" data-acc="renovar" title="Renovar 31 días">↻ Renovar</button>' +
                 (wa ? '<a href="' + wa + '" target="_blank" rel="noopener"><button class="acc-wa" title="Enviar por WhatsApp">💬</button></a>' : '') +
                 '<span class="menu-acc"><button data-acc="menu" title="Más opciones">⋮</button>' +
                   '<span class="desp">' +
@@ -1231,10 +1231,10 @@ var lista = filtrados();
             aviso(panelAviso, 'Datos de acceso copiados.', 'ok');
           }
           if (acc === 'renovar') {
-            if (!confirm('¿Renovar a ' + c.nombre + ' por 30 días? ' + textoCosto(30))) return;
-            supabase.rpc('panel_renovar', { p_codigo: codigo, p_dias: 30 }).then(function (res) {
+            if (!confirm('¿Renovar a ' + c.nombre + ' por 31 días? ' + textoCosto(31))) return;
+            supabase.rpc('panel_renovar', { p_codigo: codigo, p_dias: 31 }).then(function (res) {
               if (res.error) { aviso(panelAviso, errorRPC(res.error, 'No se pudo renovar.')); return; }
-              aviso(panelAviso, 'Cliente renovado por 30 días.', 'ok');
+              aviso(panelAviso, 'Cliente renovado por 31 días.', 'ok');
               cargarClientes();
             });
           }
@@ -1380,13 +1380,13 @@ var lista = filtrados();
 
         // ---------- Nuevo cliente ----------
         function abrirModal() {
-          diasElegidos = 30;
+          diasElegidos = 31;
           $('mc-form').classList.remove('hidden'); $('mc-listo').classList.add('hidden');
           $('mc-nombre').value = ''; $('mc-telefono').value = ''; aviso($('mc-aviso'), '');
           document.querySelectorAll('#mc-dias button').forEach(function (b) {
-            b.classList.toggle('sel', b.getAttribute('data-dias') === '30');
+            b.classList.toggle('sel', b.getAttribute('data-dias') === '31');
           });
-          $('mc-costo').textContent = textoCosto(30);
+          $('mc-costo').textContent = textoCosto(31);
           $('modal-cliente').classList.remove('hidden');
         }
         $('btn-nuevo').addEventListener('click', abrirModal);
