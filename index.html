@@ -1149,7 +1149,7 @@ var lista = filtrados();
               ['celular', '🎵 Música', 'app_celular'],
               ['tv', '📺 TV', 'app_tv'],
               ['yt', '▶️ Tube', 'app_yt'],
-              ['iptv', '🌐 IPTV', 'app_iptv']
+              ['iptv', '🌐 TVPLAY', 'app_iptv']
             ];
             var plats = '<div class="plats">' + defsPlat.map(function (d) {
               var on = c[d[2]] !== false; // sin dato (panel viejo en caché) = habilitada
@@ -1240,7 +1240,7 @@ var lista = filtrados();
           if (acc === 'plat') {
             var appP = btn.getAttribute('data-app');
             var campoP = { celular: 'app_celular', tv: 'app_tv', yt: 'app_yt', iptv: 'app_iptv' }[appP];
-            var nombreP = { celular: 'Música', tv: 'TV', yt: 'Tube', iptv: 'IPTV' }[appP];
+            var nombreP = { celular: 'Música', tv: 'TV', yt: 'Tube', iptv: 'TVPLAY' }[appP];
             var estabaOn = c[campoP] !== false;
             supabase.rpc('panel_set_plataforma', { p_codigo: codigo, p_app: appP, p_habilitada: !estabaOn }).then(function (res) {
               if (res.error) { aviso(panelAviso, errorRPC(res.error, 'No se pudo cambiar la plataforma.')); return; }
@@ -1300,7 +1300,7 @@ var lista = filtrados();
         });
 
         // Dispositivos conectados por app, con liberar por dispositivo.
-        var NOMBRES_APP = { celular: '🎵 Celular (VYBRA música)', tv: '📺 TV', yt: '▶️ Tube', iptv: '🌐 IPTV' };
+        var NOMBRES_APP = { celular: '🎵 Celular (VYBRA música)', tv: '📺 TV', yt: '▶️ Tube', iptv: '🌐 TVPLAY' };
         var ORDEN_APP = ['celular', 'tv', 'yt', 'iptv'];
         function cargarDispositivos() {
           var cont = $('dv-lista');
