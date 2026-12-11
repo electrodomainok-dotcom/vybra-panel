@@ -326,11 +326,11 @@
 </div>
 </div>
 <div class="app-card">
-<div class="app-head"><h3>Vybra TV</h3><button class="btn-copiar btn-copiar-head" data-copiar="http://aftv.news/6851865" title="Copiar enlace">📋</button></div>
+<div class="app-head"><h3>Vybra TV</h3><button class="btn-copiar btn-copiar-head" data-copiar="http://aftv.news/5774920" title="Copiar enlace">📋</button></div>
 <div class="app-body">
 <p class="app-desc">Canales de TV en vivo de países de habla hispana y Brasil.</p>
-<div class="app-fila"><label>URL:</label><input type="text" readonly value="http://aftv.news/6851865"><button class="btn-copiar" data-copiar="http://aftv.news/6851865">Copiar</button></div>
-<div class="app-fila"><label>Código:</label><input type="text" readonly value="6851865"><button class="btn-copiar" data-copiar="6851865">Copiar</button></div>
+<div class="app-fila"><label>URL:</label><input type="text" readonly value="http://aftv.news/5774920"><button class="btn-copiar" data-copiar="http://aftv.news/5774920">Copiar</button></div>
+<div class="app-fila"><label>Código:</label><input type="text" readonly value="5774920"><button class="btn-copiar" data-copiar="5774920">Copiar</button></div>
 </div>
 </div>
 </div>
@@ -897,7 +897,7 @@
 }
 function mensajeAcceso(c) {
   var codigo = (c && c.codigo ? String(c.codigo) : '').replace(/\s+/g, '');
-  return '🚀 *DATOS DE TU CUENTA VYBRA*\n📲 *APLICACIONES Y CÓDIGOS*\n\nCATALOGO COMPLETO — 6255446\n\n📺 VybraTube TV — 8195455\n📱 VybraTube Celular — 2054438\n🎵 Vybra Music — 6561514\n🌐 Vybra TV — 6851865\n\n📅 *Duración:* ' + duracionTexto(c) + '\n📌 PIN DE ACCESO: ' + codigo + '\n\n⚠️ _Guarda este mensaje para no perder tu acceso._';
+  return '🚀 *DATOS DE TU CUENTA VYBRA*\n📲 *APLICACIONES Y CÓDIGOS*\n\nCATALOGO COMPLETO — 6255446\n\n📺 VybraTube TV — 8195455\n📱 VybraTube Celular — 2054438\n🎵 Vybra Music — 6561514\n🌐 Vybra TV — 5774920\n\n📅 *Duración:* ' + duracionTexto(c) + '\n📌 PIN DE ACCESO: ' + codigo + '\n\n⚠️ _Guarda este mensaje para no perder tu acceso._';
 }
 function formatearCodigo(codigo) {
           var s = String(codigo || '');
@@ -1180,6 +1180,7 @@ var lista = filtrados();
                 '<span class="menu-acc"><button data-acc="menu" title="Más opciones">⋮</button>' +
                   '<span class="desp">' +
                     '<button data-acc="editar">Editar datos</button>' +
+                    '<button data-acc="nuevo-codigo">🔄 Generar nuevo código</button>' +
                     '<button data-acc="dispositivos">Dispositivos conectados</button>' +
                     '<button data-acc="lib-cel">Liberar celular</button>' +
                     '<button data-acc="lib-tv">Liberar TV</button>' +
@@ -1260,6 +1261,17 @@ var lista = filtrados();
             supabase.rpc('panel_set_activo', { p_codigo: codigo, p_activo: !c.activo }).then(function (res) {
               if (res.error) { aviso(panelAviso, errorRPC(res.error, 'No se pudo cambiar el estado.')); return; }
               aviso(panelAviso, c.activo ? 'Cliente dado de baja.' : 'Cliente reactivado.', 'ok');
+              cargarClientes();
+            });
+          }
+          if (acc === 'nuevo-codigo') {
+            if (!confirm('¿Generar un código nuevo para ' + c.nombre + '?\n\nEl código actual (' + formatearCodigo(codigo) + ') deja de funcionar al instante y sus dispositivos van a pedir el código nuevo. El vencimiento no cambia.')) return;
+            supabase.rpc('panel_regenerar_codigo', { p_codigo: codigo }).then(function (res) {
+              if (res.error) { aviso(panelAviso, errorRPC(res.error, 'No se pudo generar el código nuevo.')); return; }
+              var nuevo = res.data;
+              c.codigo = nuevo;
+              if (navigator.clipboard) navigator.clipboard.writeText(mensajeAcceso(c));
+              aviso(panelAviso, 'Nuevo código de ' + c.nombre + ': ' + formatearCodigo(nuevo) + ' (datos de acceso copiados).', 'ok');
               cargarClientes();
             });
           }
