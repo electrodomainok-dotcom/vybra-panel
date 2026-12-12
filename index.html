@@ -157,7 +157,13 @@
   .dev-item button{border:1px solid var(--borde); background:#fff; border-radius:8px; padding:6px 11px; font-size:13px; font-weight:600; flex:none;}
   .modal .nota{color:var(--gris); font-size:13px; margin-top:6px;}
   .modal .nota b{color:var(--texto);}
-  /* ---------- Dashboard ---------- */
+  /* ---------- Aviso importante para revendedores ---------- */
+.aviso-rev{background:#0d1226; border:2px solid #e11d48; border-radius:14px; padding:18px 20px; margin-top:18px; color:#f1f5f9; box-shadow:0 2px 10px rgba(20,15,50,.18);}
+.aviso-rev .aviso-titulo{color:#fb7185; font-weight:800; letter-spacing:.04em; font-size:15px; margin-bottom:8px;}
+.aviso-rev p{font-size:15px; line-height:1.55; margin:0 0 12px;}
+.aviso-rev .amarillo{color:#facc15; font-weight:800;}
+.aviso-rev .aviso-baja{background:rgba(225,29,72,.14); border:1px solid rgba(225,29,72,.55); color:#fda4af; border-radius:9px; padding:10px 14px; font-size:14px; font-weight:600; margin-top:8px;}
+/* ---------- Dashboard ---------- */
 .dash{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:18px;}
 .dash-card{border-radius:12px; padding:18px 20px; color:#fff; box-shadow:0 2px 8px rgba(20,15,50,.12);}
 .dash-card .dash-titulo{font-size:15px; font-weight:700;}
@@ -272,6 +278,13 @@
     <!-- Sección clientes -->
     <div id="seccion-clientes">
       <!-- Dashboard: visible para el dueño y para los revendedores; los totales se calculan del array clientes ya cargado (cada revendedor ve solo sus clientes). -->
+<!-- Aviso importante: visible solo para revendedores (se muestra según el rol al entrar). -->
+<div class="aviso-rev hidden" id="aviso-revendedores">
+<div class="aviso-titulo">⚠ AVISO IMPORTANTE PARA REVENDEDORES</div>
+<p>Está <span class="amarillo">estrictamente prohibido</span> mostrar el nombre de la aplicación, su logo o cualquier referencia directa al servicio en publicidades, redes sociales o cualquier medio de difusión. Toda promoción debe ser <span class="amarillo">genérica</span>, sin identificar la plataforma.</p>
+<div class="aviso-baja">✖ El incumplimiento resultará en la baja inmediata del panel sin previo aviso.</div>
+<div class="aviso-baja">✖ El incumplimiento por vender por menos de $6.000 o 25.000 gs resultará en la baja inmediata del panel sin previo aviso.</div>
+</div>
 <div class="dash">
 <div class="dash-card dash-verde">
 <div class="dash-titulo">Usuarios Activos</div>
@@ -964,6 +977,7 @@ function formatearCodigo(codigo) {
               // La sección de vendedores es para el dueño Y para los
               // revendedores (cada uno ve solo a los suyos).
               $('nav-revendedores').classList.remove('hidden');
+              $('aviso-revendedores').classList.toggle('hidden', e.rol !== 'revendedor');
               actualizarBadge();
               mostrarVista('panel');
               cargarClientes();
