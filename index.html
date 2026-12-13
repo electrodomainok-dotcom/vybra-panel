@@ -12,6 +12,18 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" href="icon-192.png">
+<script>
+/* Tema claro/oscuro: se aplica antes de pintar para que no haya parpadeo blanco. */
+(function(){
+  var tema = null;
+  try { tema = localStorage.getItem('vybra-tema'); } catch(e) {}
+  if (tema !== 'oscuro' && tema !== 'claro') {
+    tema = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'oscuro' : 'claro';
+  }
+  document.documentElement.setAttribute('data-tema', tema);
+  document.documentElement.style.background = (tema === 'oscuro') ? '#100d1a' : '#f2f3f5';
+})();
+</script>
 <style>
   :root{
     --violeta:#7b1fe0; --violeta2:#9d2cff; --oscuro:#17102a; --barra:#14101f;
@@ -192,6 +204,75 @@
 .btn-copiar{background:#efe7fd; border:1px solid #d9c2ff; color:#5b21a8; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:700; white-space:nowrap;}
 .btn-copiar:hover{border-color:var(--violeta);}
 @media (max-width:640px){ .uemail{display:none;} h1{font-size:24px;} }
+
+/* ---------- Botón de tema claro/oscuro ---------- */
+.btn-tema{border:1px solid var(--borde); background:#fff; color:var(--texto); border-radius:999px;
+  padding:7px 13px; font-size:13px; font-weight:700; white-space:nowrap; line-height:1.2;}
+.btn-tema:hover{border-color:var(--violeta);}
+.barra .btn-tema{background:transparent; border-color:#4a4368; color:#fff;}
+.login-card{position:relative;}
+.login-card .btn-tema{position:absolute; top:14px; right:14px;}
+@media (max-width:640px){ .barra .btn-tema{padding:7px 9px;} .barra .btn-tema .tema-texto{display:none;} }
+
+/* ---------- Modo oscuro ---------- */
+html[data-tema="oscuro"]{
+  --violeta:#b07cff; --violeta2:#9d2cff; --barra:#0d0a18;
+  --fondo:#100d1a; --borde:#332c4d; --texto:#f1eefc; --gris:#b3acd0;
+  --superficie:#1b1729; --superficie2:#241e38; --input:#141021;
+  color-scheme:dark;
+}
+html[data-tema="oscuro"] body{background:var(--fondo); color:var(--texto);}
+html[data-tema="oscuro"] .tarjeta,
+html[data-tema="oscuro"] .app-card,
+html[data-tema="oscuro"] .login-card,
+html[data-tema="oscuro"] .modal{background:var(--superficie); border-color:var(--borde); color:var(--texto);
+  box-shadow:0 8px 28px rgba(0,0,0,.45);}
+html[data-tema="oscuro"] input,
+html[data-tema="oscuro"] select,
+html[data-tema="oscuro"] textarea{background:var(--input); color:var(--texto); border-color:var(--borde);}
+html[data-tema="oscuro"] input::placeholder{color:#8d86ad;}
+html[data-tema="oscuro"] .app-fila input{background:var(--superficie2);}
+html[data-tema="oscuro"] .btn-buscar,
+html[data-tema="oscuro"] .btn-sec,
+html[data-tema="oscuro"] .btn-tema,
+html[data-tema="oscuro"] .acciones button,
+html[data-tema="oscuro"] .paginacion button,
+html[data-tema="oscuro"] .chips button,
+html[data-tema="oscuro"] .dev-item button{background:var(--superficie2); color:var(--texto); border-color:var(--borde);}
+html[data-tema="oscuro"] .barra .btn-tema{background:transparent; color:#fff;}
+html[data-tema="oscuro"] tbody tr:nth-child(even){background:rgba(255,255,255,.035);}
+html[data-tema="oscuro"] tbody tr:hover{background:rgba(157,44,255,.10);}
+html[data-tema="oscuro"] .pill-dev,
+html[data-tema="oscuro"] .plat{background:#2c1e4d; color:#d3b8ff;}
+html[data-tema="oscuro"] .pill-dev-off,
+html[data-tema="oscuro"] .plat.off{background:#262136; color:#9a93b8;}
+html[data-tema="oscuro"] .acc-copiar{background:#12314a !important; color:#bfe3ff;}
+html[data-tema="oscuro"] .acc-wa{background:#0f3a24 !important; color:#b9f4d2;}
+html[data-tema="oscuro"] .aviso-error{background:#3d1420; color:#ffb3ba; border-color:#7a2d3a;}
+html[data-tema="oscuro"] .aviso-ok{background:#0f3524; color:#a9ecc4; border-color:#1f6b45;}
+html[data-tema="oscuro"] .codigo-grande{background:#241543; border-color:#7c3aed; color:#d3b8ff;}
+html[data-tema="oscuro"] .menu-acc .desp{background:var(--superficie2); border-color:var(--borde);
+  box-shadow:0 10px 28px rgba(0,0,0,.55);}
+html[data-tema="oscuro"] .menu-acc .desp button{color:var(--texto);}
+html[data-tema="oscuro"] .menu-acc .desp button:hover{background:#322657;}
+html[data-tema="oscuro"] .btn-copiar{background:#2c1e4d; border-color:#5b3a9e; color:#d3b8ff;}
+html[data-tema="oscuro"] .app-head .btn-copiar-head{background:rgba(255,255,255,.18); border-color:rgba(255,255,255,.45); color:#fff;}
+html[data-tema="oscuro"] .dev-item{background:var(--superficie2);}
+html[data-tema="oscuro"] .aviso-rev{background:#0a0f24; box-shadow:0 4px 18px rgba(0,0,0,.5);}
+html[data-tema="oscuro"] .dash-card{box-shadow:0 4px 16px rgba(0,0,0,.45);}
+html[data-tema="oscuro"] button:disabled{opacity:.55;}
+html[data-tema="oscuro"] :focus-visible{outline:2px solid var(--violeta); outline-offset:2px;}
+
+  /* ---------- Cartelito flotante de copiado ---------- */
+  .toast-copiado{position:fixed; left:50%; bottom:26px; transform:translate(-50%,16px);
+    background:#1f7a3d; color:#fff; font-weight:700; font-size:15px; padding:12px 20px;
+    border-radius:999px; box-shadow:0 10px 30px rgba(0,0,0,.35); z-index:200;
+    opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease;
+    max-width:92vw; text-align:center;}
+  .toast-copiado.visible{opacity:1; transform:translate(-50%,0);}
+  .toast-copiado.error{background:#b4232a;}
+  html[data-tema="oscuro"] .toast-copiado{background:#14532d; border:1px solid #22c55e; color:#dcfce7;}
+  html[data-tema="oscuro"] .toast-copiado.error{background:#450a0a; border-color:#ef4444; color:#fee2e2;}
 </style>
 </head>
 <body>
@@ -202,6 +283,7 @@
 <!-- ======== VISTA LOGIN / REGISTRO ======== -->
 <div id="vista-login" class="centro hidden">
   <div class="login-card">
+    <button type="button" class="btn-tema" data-tema-btn aria-label="Cambiar a modo oscuro">🌙 <span class="tema-texto">Oscuro</span></button>
     <div class="marca">VYBRA</div>
     <div id="bloque-login">
       <h2>Panel de clientes</h2>
@@ -236,6 +318,7 @@
 <!-- ======== VISTA PENDIENTE ======== -->
 <div id="vista-pendiente" class="centro hidden">
   <div class="login-card">
+    <button type="button" class="btn-tema" data-tema-btn aria-label="Cambiar a modo oscuro">🌙 <span class="tema-texto">Oscuro</span></button>
     <div class="marca">VYBRA</div>
     <h2>Cuenta pendiente</h2>
     <p>Tu cuenta (<b id="pendiente-email"></b>) todavía no fue aprobada. Avisale al dueño para que te apruebe y te cargue créditos; después vas a poder entrar y crear clientes.</p>
@@ -246,6 +329,7 @@
 <!-- ======== VISTA PAUSADO ======== -->
 <div id="vista-pausado" class="centro hidden">
   <div class="login-card">
+    <button type="button" class="btn-tema" data-tema-btn aria-label="Cambiar a modo oscuro">🌙 <span class="tema-texto">Oscuro</span></button>
     <div class="marca">VYBRA</div>
     <h2>Cuenta pausada</h2>
     <p>Tu cuenta (<b id="pausado-email"></b>) está pausada. Comunicate con tu proveedor para que la reactive.</p>
@@ -262,6 +346,7 @@
         <span class="badge-creditos" id="badge-creditos">Créditos: —</span>
         <div class="avatar" id="avatar-letra">M</div>
         <span class="uemail" id="usuario-email"></span>
+        <button type="button" class="btn-tema" data-tema-btn aria-label="Cambiar a modo oscuro">🌙 <span class="tema-texto">Oscuro</span></button>
         <button class="btn-menu" id="btn-menu" aria-label="Menú">☰</button>
       </div>
     </div>
@@ -1130,21 +1215,48 @@ $('dash-activos').textContent = activos;
 $('dash-vencidos').textContent = vencidos;
 $('dash-pronto').textContent = pronto;
 }
+var toastCopiadoTimer = null;
+function mostrarToastCopiado(texto, esError) {
+var t = document.getElementById('toast-copiado');
+if (!t) {
+t = document.createElement('div');
+t.id = 'toast-copiado';
+t.setAttribute('role', 'status');
+t.setAttribute('aria-live', 'polite');
+document.body.appendChild(t);
+}
+t.textContent = texto;
+t.className = 'toast-copiado visible' + (esError ? ' error' : '');
+clearTimeout(toastCopiadoTimer);
+toastCopiadoTimer = setTimeout(function () { t.classList.remove('visible'); }, 2200);
+}
 function copiarTexto(texto, mensaje) {
-function listo() { aviso(panelAviso, mensaje || 'Copiado.', 'ok'); }
-if (navigator.clipboard && navigator.clipboard.writeText) {
-navigator.clipboard.writeText(texto).then(listo, function () { listo(); });
-} else {
+function listo() { mostrarToastCopiado(mensaje || '✓ Copiado'); }
+function fallo() { mostrarToastCopiado('✕ No se pudo copiar. Copialo a mano, por favor.', true); }
+function fallback() {
 var t = document.createElement('textarea');
-t.value = texto; document.body.appendChild(t); t.select();
-try { document.execCommand('copy'); } catch (e) { /* sin portapapeles */ }
-document.body.removeChild(t); listo();
+t.value = texto;
+t.setAttribute('readonly', '');
+t.style.position = 'fixed'; t.style.top = '0'; t.style.left = '0'; t.style.opacity = '0';
+document.body.appendChild(t);
+t.focus(); t.select();
+try { t.setSelectionRange(0, t.value.length); } catch (e) {}
+var ok = false;
+try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+document.body.removeChild(t);
+if (ok) listo(); else fallo();
+}
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(texto).then(listo, fallback);
+} else {
+fallback();
 }
 }
 $('apps-disponibles').addEventListener('click', function (e) {
 var b = e.target.closest('[data-copiar]');
 if (!b) return;
-copiarTexto(b.getAttribute('data-copiar'));
+var valorCopiar = b.getAttribute('data-copiar');
+copiarTexto(valorCopiar, valorCopiar.indexOf('http') === 0 ? '✓ Enlace copiado' : '✓ Código copiado');
 });
 function dibujarClientes() {
           actualizarDashboard();
@@ -1184,12 +1296,12 @@ var lista = filtrados();
               '<td><div class="cli-nombre">' + esc(c.nombre) + '</div>' +
                 (estado.rol === 'owner' && c.revendedor_email ? '<div class="cli-sub">Revendedor: ' + esc(c.revendedor_email) + '</div>' : '') +
                 (c.telefono ? '<div class="cli-sub">' + esc(c.telefono) + '</div>' : '') + '</td>' +
-              '<td><span class="codigo" data-acc="copiar" title="Copiar código">' + formatearCodigo(c.codigo) + '</span></td>' +
+              '<td><span class="codigo" data-acc="copiar" title="Copiar datos de acceso">' + formatearCodigo(c.codigo) + '</span></td>' +
               '<td>' + pills + '</td>' +
               '<td class="venc">' + fmtFecha(c.vencimiento) + '<small>' + fmtHora(c.vencimiento) + '</small></td>' +
               '<td>' + devs + plats + '</td>' +
               '<td><div class="acciones">' +
-                '<button class="acc-copiar" data-acc="copiar" title="Copiar código">📋</button>' +
+                '<button class="acc-copiar" data-acc="copiar" title="Copiar datos de acceso">📋</button>' +
                 '<button class="acc-renovar" data-acc="renovar" title="Renovar 31 días">↻ Renovar</button>' +
                 (wa ? '<a href="' + wa + '" target="_blank" rel="noopener"><button class="acc-wa" title="Enviar por WhatsApp">💬</button></a>' : '') +
                 '<span class="menu-acc"><button data-acc="menu" title="Más opciones">⋮</button>' +
@@ -1242,9 +1354,7 @@ var lista = filtrados();
           var acc = btn.getAttribute('data-acc');
           if (acc === 'menu') { btn.parentElement.querySelector('.desp').classList.toggle('abierto'); return; }
           if (acc === 'copiar') {
-            var txt = mensajeAcceso(c);
-            if (navigator.clipboard) navigator.clipboard.writeText(txt);
-            aviso(panelAviso, 'Datos de acceso copiados.', 'ok');
+            copiarTexto(mensajeAcceso(c), '✓ Datos de acceso copiados');
           }
           if (acc === 'renovar') {
             if (!confirm('¿Renovar a ' + c.nombre + ' por 31 días? ' + textoCosto(31))) return;
@@ -1285,8 +1395,8 @@ var lista = filtrados();
               if (res.error) { aviso(panelAviso, errorRPC(res.error, 'No se pudo generar el código nuevo.')); return; }
               var nuevo = res.data;
               c.codigo = nuevo;
-              if (navigator.clipboard) navigator.clipboard.writeText(mensajeAcceso(c));
-              aviso(panelAviso, 'Nuevo código de ' + c.nombre + ': ' + formatearCodigo(nuevo) + ' (datos de acceso copiados).', 'ok');
+              copiarTexto(mensajeAcceso(c), '✓ Datos de acceso copiados');
+              aviso(panelAviso, 'Nuevo código de ' + c.nombre + ': ' + formatearCodigo(nuevo) + '.', 'ok');
               cargarClientes();
             });
           }
@@ -1446,8 +1556,7 @@ var lista = filtrados();
           });
         });
         $('mc-copiar').addEventListener('click', function () {
-          if (creadoActual && navigator.clipboard) navigator.clipboard.writeText(mensajeAcceso(creadoActual));
-          aviso(panelAviso, 'Datos de acceso copiados.', 'ok');
+          if (creadoActual) copiarTexto(mensajeAcceso(creadoActual), '✓ Datos de acceso copiados');
         });
         $('mc-wa').addEventListener('click', function () {
           if (!creadoActual) return;
@@ -1495,8 +1604,7 @@ var lista = filtrados();
           });
         });
         $('dm-copiar').addEventListener('click', function () {
-          if (creadoActual && navigator.clipboard) navigator.clipboard.writeText(mensajeAcceso(creadoActual));
-          aviso(panelAviso, 'Datos de acceso copiados.', 'ok');
+          if (creadoActual) copiarTexto(mensajeAcceso(creadoActual), '✓ Datos de acceso copiados');
         });
         $('dm-wa').addEventListener('click', function () {
           if (!creadoActual) return;
@@ -1929,6 +2037,33 @@ var lista = filtrados();
           if (s) entrarAlPanel(s); else mostrarVista('login');
         }).catch(function () { mostrarVista('login'); });
 
+</script>
+<script>
+/* Botón de tema: alterna claro/oscuro y guarda la elección. */
+(function(){
+  function aplicar(tema){
+    document.documentElement.setAttribute('data-tema', tema);
+    document.documentElement.style.background = (tema === 'oscuro') ? '#100d1a' : '#f2f3f5';
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', tema === 'oscuro' ? '#100d1a' : '#7c3aed');
+    var btns = document.querySelectorAll('[data-tema-btn]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].innerHTML = (tema === 'oscuro')
+        ? '☀️ <span class="tema-texto">Claro</span>'
+        : '🌙 <span class="tema-texto">Oscuro</span>';
+      btns[i].setAttribute('aria-label', tema === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+      btns[i].setAttribute('title', tema === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+    }
+  }
+  aplicar(document.documentElement.getAttribute('data-tema') === 'oscuro' ? 'oscuro' : 'claro');
+  document.addEventListener('click', function(ev){
+    var btn = ev.target.closest ? ev.target.closest('[data-tema-btn]') : null;
+    if (!btn) return;
+    var nuevo = (document.documentElement.getAttribute('data-tema') === 'oscuro') ? 'claro' : 'oscuro';
+    try { localStorage.setItem('vybra-tema', nuevo); } catch(e) {}
+    aplicar(nuevo);
+  });
+})();
 </script>
 </body>
 </html>
