@@ -1246,10 +1246,28 @@ try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
 document.body.removeChild(t);
 if (ok) listo(); else fallo();
 }
+// Primero el método sincrónico dentro del gesto del clic: en algunos
+// Chrome writeText queda pendiente sin resolver ni rechazar y el
+// botón parece no hacer nada. Si el sincrónico falla, se intenta
+// la API moderna y recién ahí se avisa el error.
+function fallbackOk() {
+var t = document.createElement('textarea');
+t.value = texto;
+t.setAttribute('readonly', '');
+t.style.position = 'fixed'; t.style.top = '0'; t.style.left = '0'; t.style.opacity = '0';
+document.body.appendChild(t);
+t.focus(); t.select();
+try { t.setSelectionRange(0, t.value.length); } catch (e) {}
+var ok = false;
+try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+document.body.removeChild(t);
+return ok;
+}
+if (fallbackOk()) { listo(); return; }
 if (navigator.clipboard && navigator.clipboard.writeText) {
-navigator.clipboard.writeText(texto).then(listo, fallback);
+navigator.clipboard.writeText(texto).then(listo, fallo);
 } else {
-fallback();
+fallo();
 }
 }
 $('apps-disponibles').addEventListener('click', function (e) {
