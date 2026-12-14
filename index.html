@@ -898,9 +898,17 @@ html[data-tema="oscuro"] :focus-visible{outline:2px solid var(--violeta); outlin
               },
               // ---- MFA TOTP (solo dueño; ver sección Seguridad) ----
               mfaListar: function () {
+                // Supabase NO tiene GET /auth/v1/factors (devuelve 405):
+                // los factores vienen en GET /auth/v1/user, campo factors,
+                // igual que hace supabase-js en listFactors().
                 var token = sesion && sesion.access_token;
                 if (!token) return Promise.resolve({ data: null, error: { message: 'Sin sesión activa', status: 401 } });
-                return pedir('/auth/v1/factors', null, token, 'GET');
+                return pedir('/auth/v1/user', null, token, 'GET').then(function (res) {
+                  if (res.error) return res;
+                  var factores = (res.data && Array.isArray(res.data.factors)) ? res.data.factors : [];
+                  if (sesion && res.data) { sesion.user = res.data; guardarSesion(sesion); }
+                  return { data: factores, error: null, status: res.status };
+                });
               },
               mfaEnroll: function () {
                 var token = sesion && sesion.access_token;
@@ -2201,7 +2209,7 @@ var lista = filtrados();
           $('mp-seg-desactivar').classList.add('hidden');
           $('mp-seg-estado').textContent = 'Cargando…';
           supabase.auth.mfaListar().then(function (res) {
-            if (res.error) { $('mp-seg-estado').textContent = 'No se pudo consultar el estado de seguridad.'; return; }
+            if (res.error) { $('mp-seg-estado').textContent = 'No se pudo consultar el estado de seguridad (' + (res.status || res.error.status || 'sin conexión') + (res.error.message ? ': ' + res.error.message : '') + '). Cerrá y volvé a abrir Mi cuenta para reintentar.'; return; }
             var f = factorVerificado(res.data);
             if (f) {
               segFactorEnroll = f;
@@ -2212,7 +2220,7 @@ var lista = filtrados();
               $('mp-seg-estado').textContent = 'Todavía no está activado. Con esto, además de tu contraseña, el panel te pide un código de 6 dígitos de tu celular.';
               $('mp-seg-activar').classList.remove('hidden');
             }
-          }).catch(function () { $('mp-seg-estado').textContent = 'No se pudo consultar el estado de seguridad.'; });
+          }).catch(function () { $('mp-seg-estado').textContent = 'No se pudo consultar el estado de seguridad: falló la conexión. Cerrá y volvé a abrir Mi cuenta para reintentar.'; });
         }
         $('mp-seg-activar').addEventListener('click', function () {
           var btn = $('mp-seg-activar');
@@ -2230,7 +2238,7 @@ var lista = filtrados();
           }).then(function (res) {
             btn.disabled = false; btn.textContent = 'Activar código de seguridad';
             if (res.error || !res.data || !res.data.totp) {
-              aviso($('mp-seg-aviso'), 'No se pudo preparar la activación. Probá de nuevo.');
+              aviso($('mp-seg-aviso'), 'No se pudo preparar la activación' + (res.error ? ' (' + (res.status || res.error.status || '') + (res.error.message ? ': ' + res.error.message : '') + ')' : '') + '. Probá de nuevo.');
               return;
             }
             segFactorEnroll = res.data;
@@ -2270,7 +2278,7 @@ var lista = filtrados();
           btn.disabled = true; btn.textContent = 'Desactivando…';
           supabase.auth.mfaUnenroll(segFactorEnroll.id).then(function (res) {
             btn.disabled = false; btn.textContent = 'Desactivar código de seguridad';
-            if (res.error) { aviso($('mp-seg-aviso'), 'No se pudo desactivar. Probá de nuevo.'); return; }
+            if (res.error) { aviso($('mp-seg-aviso'), 'No se pudo desactivar (' + (res.status || res.error.status || '') + (res.error.message ? ': ' + res.error.message : '') + '). Probá de nuevo.'); return; }
             refrescarSeguridad();
             aviso($('mp-seg-aviso'), 'Código de seguridad desactivado.', 'ok');
           }).catch(function () {
