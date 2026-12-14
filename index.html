@@ -390,7 +390,7 @@ html[data-tema="oscuro"] :focus-visible{outline:2px solid var(--violeta); outlin
 </div>
 <!-- Apps Disponibles: las mismas para todos los usuarios del panel. -->
 <h2 class="apps-titulo">📱 Apps Disponibles</h2>
-<p class="apps-sub">Descargá las aplicaciones del pack VYBRA con el código de tu cliente.</p>
+<p class="apps-sub">Descargá las aplicaciones del pack VYBRA con el código de tu cliente, o compartile Vybra TV Web para mirar desde el navegador sin descargar nada.</p>
 <div class="apps-grid" id="apps-disponibles">
 <div class="app-card">
 <div class="app-head"><h3>Catálogo Completo</h3><button class="btn-copiar btn-copiar-head" data-copiar="http://aftv.news/5893153" title="Copiar enlace">📋</button></div>
@@ -408,7 +408,15 @@ html[data-tema="oscuro"] :focus-visible{outline:2px solid var(--violeta); outlin
 <div class="app-fila"><label>Código:</label><input type="text" readonly value="2364451"><button class="btn-copiar" data-copiar="2364451">Copiar</button></div>
 </div>
 </div>
-</div><div class="app-card">
+<div class="app-card">
+<div class="app-head"><h3>Vybra TV Web <span class="app-tag">Sin descargar</span></h3><button class="btn-copiar btn-copiar-head" data-copiar="https://n9.cl/shd27" title="Copiar enlace">📋</button></div>
+<div class="app-body">
+<p class="app-desc">Canales en el navegador (iPhone, PC). Entrás con el mismo código, sin instalar nada.</p>
+<div class="app-fila"><label>URL:</label><input type="text" readonly value="https://n9.cl/shd27"><button class="btn-copiar" data-copiar="https://n9.cl/shd27">Copiar</button></div>
+<div class="app-fila"><label>Acceso:</label><input type="text" readonly value="Tu código de 8 dígitos"><button class="btn-copiar" data-copiar="https://electrodomainok-dotcom.github.io/vybra-tv-web/">Link largo</button></div>
+</div>
+</div>
+<div class="app-card">
 <div class="app-head"><h3>Vybra Music</h3><button class="btn-copiar btn-copiar-head" data-copiar="http://aftv.news/8557033" title="Copiar enlace">📋</button></div>
 <div class="app-body">
 <p class="app-desc">Tu música. Sin límites.</p>
@@ -430,6 +438,7 @@ html[data-tema="oscuro"] :focus-visible{outline:2px solid var(--violeta); outlin
 <p class="app-desc">Videos de YouTube en tu celular, sin anuncios.</p>
 <div class="app-fila"><label>URL:</label><input type="text" readonly value="http://aftv.news/7548800"><button class="btn-copiar" data-copiar="http://aftv.news/7548800">Copiar</button></div>
 <div class="app-fila"><label>Código:</label><input type="text" readonly value="7548800"><button class="btn-copiar" data-copiar="7548800">Copiar</button></div>
+</div>
 </div>
 </div>
 
@@ -996,7 +1005,7 @@ html[data-tema="oscuro"] :focus-visible{outline:2px solid var(--violeta); outlin
 }
 function mensajeAcceso(c) {
   var codigo = (c && c.codigo ? String(c.codigo) : '').replace(/\s+/g, '');
-  return '🚀 *DATOS DE TU CUENTA VYBRA*\n📲 *APLICACIONES Y CÓDIGOS*\n\nCATALOGO COMPLETO — 5893153\n\n🌐 Vybra TV — 2364451\n🎵 Vybra Music — 8557033\n📺 VybraTube (Videos sin anuncios) — 5340588\n📱 VybraTube Celular (Videos sin anuncios) — 7548800\n\n📅 *Duración:* ' + duracionTexto(c) + '\n📌 PIN DE ACCESO: ' + codigo + '\n\n⚠️ _Guarda este mensaje para no perder tu acceso._';
+  return '🚀 *DATOS DE TU CUENTA VYBRA*\n📲 *APLICACIONES Y CÓDIGOS*\n\nCATALOGO COMPLETO — 5893153\n\n🌐 Vybra TV — 2364451\n🖥️ Vybra TV Web (navegador, sin descargar): https://n9.cl/shd27\n🎵 Vybra Music — 8557033\n📺 VybraTube (Videos sin anuncios) — 5340588\n📱 VybraTube Celular (Videos sin anuncios) — 7548800\n\n📅 *Duración:* ' + duracionTexto(c) + '\n📌 PIN DE ACCESO: ' + codigo + '\n\n⚠️ _Guarda este mensaje para no perder tu acceso._';
 }
 function formatearCodigo(codigo) {
           var s = String(codigo || '');
