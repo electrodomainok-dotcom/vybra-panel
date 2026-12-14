@@ -297,6 +297,16 @@ html[data-tema="oscuro"] :focus-visible{outline:2px solid var(--violeta); outlin
       </form>
       <button class="link-btn" id="ir-registro">¿Sos revendedor? Creá tu cuenta</button>
     </div>
+    <div id="bloque-mfa" class="hidden">
+      <h2>Código de seguridad</h2>
+      <p>Abrí Google Authenticator en tu celular y escribí el código de 6 dígitos de VYBRA Panel.</p>
+      <form id="form-mfa">
+        <label for="mfa-codigo">Código de 6 dígitos</label>
+        <input id="mfa-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="font-size:22px; letter-spacing:6px; text-align:center;">
+        <button class="btn-grande" id="btn-mfa" type="submit">Verificar y entrar</button>
+      </form>
+      <button class="link-btn" id="mfa-cancelar">Cancelar y volver</button>
+    </div>
     <div id="bloque-registro" class="hidden">
       <h2>Crear cuenta de revendedor</h2>
       <p>Registrate con tu email y una contraseña. Tu cuenta queda pendiente hasta que el dueño la apruebe y te cargue créditos.</p>
@@ -708,6 +718,23 @@ html[data-tema="oscuro"] :focus-visible{outline:2px solid var(--violeta); outlin
     <input id="mp-telefono" type="tel">
     <label for="mp-password">Nueva contraseña (opcional)</label>
     <input id="mp-password" type="password" autocomplete="new-password" placeholder="Dejala vacía para no cambiarla">
+    <div id="mp-seguridad" class="hidden" style="margin-top:18px; border-top:1px solid var(--borde); padding-top:14px;">
+      <h4 style="margin-bottom:6px;">🔐 Seguridad · Código de acceso</h4>
+      <p class="nota" id="mp-seg-estado">Cargando…</p>
+      <div id="mp-seg-qr" class="hidden" style="text-align:center; margin:10px 0;">
+        <p class="nota">1. Abrí <b>Google Authenticator</b> en tu celular y escaneá este código QR.<br>
+        2. Guardá una captura del secreto de abajo en un lugar seguro.<br>
+        3. Escribí el código de 6 dígitos que muestra la app y confirmá.</p>
+        <img id="mp-seg-qr-img" alt="Código QR para Google Authenticator" style="width:200px; height:200px; background:#fff; padding:8px; border-radius:12px;">
+        <p class="nota">Secreto (por si no podés escanear):<br><b id="mp-seg-secreto" style="word-break:break-all; letter-spacing:1px;"></b></p>
+        <label for="mp-seg-codigo">Código de 6 dígitos</label>
+        <input id="mp-seg-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="font-size:20px; letter-spacing:6px; text-align:center;">
+        <button class="btn-pri" id="mp-seg-confirmar" style="margin-top:10px; width:100%;">Confirmar y activar</button>
+      </div>
+      <button class="btn-sec hidden" id="mp-seg-activar" style="width:100%;">Activar código de seguridad</button>
+      <button class="btn-danger hidden" id="mp-seg-desactivar" style="width:100%;">Desactivar código de seguridad</button>
+      <div id="mp-seg-aviso" class="aviso"></div>
+    </div>
     <div id="mp-aviso" class="aviso"></div>
     <div class="fila-btn">
       <button class="btn-sec" id="mp-cancelar">Cancelar</button>
@@ -779,7 +806,7 @@ html[data-tema="oscuro"] :focus-visible{outline:2px solid var(--violeta); outlin
                 'Authorization': 'Bearer ' + (token || SUPABASE_ANON_KEY),
                 'Content-Type': 'application/json'
               },
-              body: JSON.stringify(cuerpo || {})
+              body: (cuerpo === null || metodo === 'GET') ? undefined : JSON.stringify(cuerpo || {})
             }).then(function (res) {
               return res.text().then(function (texto) {
                 var data = null;
@@ -868,6 +895,36 @@ html[data-tema="oscuro"] :focus-visible{outline:2px solid var(--violeta); outlin
                     return intentar();
                   });
                 });
+              },
+              // ---- MFA TOTP (solo dueño; ver sección Seguridad) ----
+              mfaListar: function () {
+                var token = sesion && sesion.access_token;
+                if (!token) return Promise.resolve({ data: null, error: { message: 'Sin sesión activa', status: 401 } });
+                return pedir('/auth/v1/factors', null, token, 'GET');
+              },
+              mfaEnroll: function () {
+                var token = sesion && sesion.access_token;
+                return pedir('/auth/v1/factors', { factor_type: 'totp', friendly_name: 'VYBRA Panel' }, token);
+              },
+              mfaChallenge: function (factorId) {
+                var token = sesion && sesion.access_token;
+                return pedir('/auth/v1/factors/' + factorId + '/challenge', {}, token);
+              },
+              mfaVerify: function (factorId, challengeId, codigo) {
+                var token = sesion && sesion.access_token;
+                return pedir('/auth/v1/factors/' + factorId + '/verify',
+                  { challenge_id: challengeId, code: codigo }, token).then(function (res) {
+                  if (res.error) return res;
+                  if (res.data && res.data.access_token) {
+                    guardarSesion(sesionDesdeRespuesta(res.data));
+                    avisar('TOKEN_REFRESHED');
+                  }
+                  return res;
+                });
+              },
+              mfaUnenroll: function (factorId) {
+                var token = sesion && sesion.access_token;
+                return pedir('/auth/v1/factors/' + factorId, null, token, 'DELETE');
               },
               getSession: function () {
                 if (!sesion) sesion = leerSesionGuardada();
@@ -1101,6 +1158,82 @@ function formatearCodigo(codigo) {
           });
         }
 
+        // ---------- Seguridad 2FA (solo dueño) ----------
+        // Si la cuenta tiene un factor TOTP verificado y la sesión todavía
+        // es aal1 (solo contraseña), se pide el código de 6 dígitos antes
+        // de entrar. Los revendedores no tienen factor: entran como siempre.
+        var mfaFactorPendiente = null;
+        function nivelSesion(session) {
+          try {
+            var parte = (session.access_token || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+            var claims = JSON.parse(atob(parte + '='.repeat((4 - parte.length % 4) % 4)));
+            return claims.aal || 'aal1';
+          } catch (e) { return 'aal1'; }
+        }
+        function factorVerificado(factores) {
+          var lista = Array.isArray(factores) ? factores : ((factores && factores.totp) || []);
+          for (var i = 0; i < lista.length; i++) {
+            if (lista[i].status === 'verified' && (lista[i].factor_type === 'totp' || !lista[i].factor_type)) return lista[i];
+          }
+          return null;
+        }
+        function pedirCodigoMFA(session) {
+          // Devuelve true si hay que pedir código (y muestra el bloque).
+          var f = factorVerificado(session.user && session.user.factors);
+          if (!f || nivelSesion(session) === 'aal2') return false;
+          mfaFactorPendiente = f;
+          $('bloque-login').classList.add('hidden');
+          $('bloque-registro').classList.add('hidden');
+          $('bloque-mfa').classList.remove('hidden');
+          $('mfa-codigo').value = '';
+          mostrarVista('login');
+          setTimeout(function () { $('mfa-codigo').focus(); }, 50);
+          return true;
+        }
+        function entrarConMFA(session) {
+          if (session && session.user && Array.isArray(session.user.factors)) {
+            if (!pedirCodigoMFA(session)) entrarAlPanel(session);
+            return;
+          }
+          // Sin datos de factores en la sesión: consultarlos antes de entrar.
+          supabase.auth.mfaListar().then(function (res) {
+            var f = !res.error && factorVerificado(res.data);
+            if (f && nivelSesion(session) !== 'aal2') {
+              if (session.user) session.user.factors = res.data;
+              pedirCodigoMFA(session);
+            } else entrarAlPanel(session);
+          }).catch(function () { entrarAlPanel(session); });
+        }
+        $('form-mfa').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var codigo = $('mfa-codigo').value.trim();
+          if (!mfaFactorPendiente || codigo.length !== 6) { aviso(loginAviso, 'Escribí el código de 6 dígitos de Google Authenticator.'); return; }
+          var btn = $('btn-mfa');
+          btn.disabled = true; btn.textContent = 'Verificando…'; aviso(loginAviso, '');
+          supabase.auth.mfaChallenge(mfaFactorPendiente.id).then(function (ch) {
+            if (ch.error) throw ch.error;
+            return supabase.auth.mfaVerify(mfaFactorPendiente.id, ch.data.id, codigo);
+          }).then(function (res) {
+            btn.disabled = false; btn.textContent = 'Verificar y entrar';
+            if (res.error) { aviso(loginAviso, (res.error.code === 'mfa_ip_address_mismatch') ? 'Tu conexión cambió en el medio. Escribí el código de nuevo e intentá otra vez.' : 'Código incorrecto o vencido. Esperá el código nuevo de la app e intentá de nuevo.'); $('mfa-codigo').value = ''; return; }
+            mfaFactorPendiente = null;
+            $('bloque-mfa').classList.add('hidden');
+            $('bloque-login').classList.remove('hidden');
+            supabase.auth.getSession().then(function (r) { entrarAlPanel(r.data.session); });
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = 'Verificar y entrar';
+            aviso(loginAviso, 'No se pudo verificar. Revisá tu conexión e intentá de nuevo.');
+          });
+        });
+        $('mfa-cancelar').addEventListener('click', function () {
+          mfaFactorPendiente = null;
+          supabase.auth.signOut().then(function () {
+            $('bloque-mfa').classList.add('hidden');
+            $('bloque-login').classList.remove('hidden');
+            aviso(loginAviso, '');
+          });
+        });
+
         // ---------- Login / registro ----------
         $('form-login').addEventListener('submit', function (e) {
           e.preventDefault();
@@ -1113,7 +1246,7 @@ function formatearCodigo(codigo) {
             btn.disabled = false; btn.textContent = 'Entrar al panel';
             if (res.error) { aviso(loginAviso, mensajeAuth(res.error, 'No se pudo entrar. Revisá tu email y tu contraseña e intentá de nuevo.')); return; }
             $('input-password').value = '';
-            entrarAlPanel(res.data.session);
+            entrarConMFA(res.data.session);
           }).catch(function () {
             btn.disabled = false; btn.textContent = 'Entrar al panel';
             aviso(loginAviso, 'No se pudo entrar. Revisá tu conexión e intentá de nuevo.');
@@ -2017,6 +2150,8 @@ var lista = filtrados();
           $('mp-email').textContent = estado.email;
           $('mp-nombre').value = ''; $('mp-telefono').value = '';
           $('modal-cuenta').classList.remove('hidden');
+          $('mp-seguridad').classList.toggle('hidden', estado.rol !== 'owner');
+          if (estado.rol === 'owner') refrescarSeguridad();
           supabase.rpc('mi_perfil', {}).then(function (res) {
             if (res.error || !res.data) return;
             $('mp-nombre').value = res.data.nombre || '';
@@ -2057,11 +2192,98 @@ var lista = filtrados();
           });
         });
 
+        // ---------- Seguridad en Mi cuenta (solo dueño) ----------
+        var segFactorEnroll = null;
+        function refrescarSeguridad() {
+          aviso($('mp-seg-aviso'), '');
+          $('mp-seg-qr').classList.add('hidden');
+          $('mp-seg-activar').classList.add('hidden');
+          $('mp-seg-desactivar').classList.add('hidden');
+          $('mp-seg-estado').textContent = 'Cargando…';
+          supabase.auth.mfaListar().then(function (res) {
+            if (res.error) { $('mp-seg-estado').textContent = 'No se pudo consultar el estado de seguridad.'; return; }
+            var f = factorVerificado(res.data);
+            if (f) {
+              segFactorEnroll = f;
+              $('mp-seg-estado').innerHTML = '✅ <b>Activado.</b> Al ingresar te va a pedir el código de 6 dígitos de Google Authenticator.';
+              $('mp-seg-desactivar').classList.remove('hidden');
+            } else {
+              segFactorEnroll = null;
+              $('mp-seg-estado').textContent = 'Todavía no está activado. Con esto, además de tu contraseña, el panel te pide un código de 6 dígitos de tu celular.';
+              $('mp-seg-activar').classList.remove('hidden');
+            }
+          }).catch(function () { $('mp-seg-estado').textContent = 'No se pudo consultar el estado de seguridad.'; });
+        }
+        $('mp-seg-activar').addEventListener('click', function () {
+          var btn = $('mp-seg-activar');
+          btn.disabled = true; btn.textContent = 'Preparando…'; aviso($('mp-seg-aviso'), '');
+          // Borrar factores sin verificar de intentos anteriores (Supabase
+          // no deja repetir el nombre) y recién ahí crear el nuevo.
+          supabase.auth.mfaListar().then(function (res) {
+            var lista = Array.isArray(res.data) ? res.data : [];
+            var viejos = lista.filter(function (f) { return f.status !== 'verified'; });
+            return viejos.reduce(function (cadena, f) {
+              return cadena.then(function () { return supabase.auth.mfaUnenroll(f.id); });
+            }, Promise.resolve());
+          }).then(function () {
+            return supabase.auth.mfaEnroll();
+          }).then(function (res) {
+            btn.disabled = false; btn.textContent = 'Activar código de seguridad';
+            if (res.error || !res.data || !res.data.totp) {
+              aviso($('mp-seg-aviso'), 'No se pudo preparar la activación. Probá de nuevo.');
+              return;
+            }
+            segFactorEnroll = res.data;
+            $('mp-seg-qr-img').src = res.data.totp.qr_code;
+            $('mp-seg-secreto').textContent = res.data.totp.secret;
+            $('mp-seg-codigo').value = '';
+            $('mp-seg-activar').classList.add('hidden');
+            $('mp-seg-qr').classList.remove('hidden');
+            $('mp-seg-estado').textContent = 'Casi listo: escaneá el QR y confirmá con el código de la app.';
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = 'Activar código de seguridad';
+            aviso($('mp-seg-aviso'), 'No se pudo preparar la activación. Revisá tu conexión.');
+          });
+        });
+        $('mp-seg-confirmar').addEventListener('click', function () {
+          var codigo = $('mp-seg-codigo').value.trim();
+          if (!segFactorEnroll || codigo.length !== 6) { aviso($('mp-seg-aviso'), 'Escribí el código de 6 dígitos de Google Authenticator.'); return; }
+          var btn = $('mp-seg-confirmar');
+          btn.disabled = true; btn.textContent = 'Confirmando…'; aviso($('mp-seg-aviso'), '');
+          supabase.auth.mfaChallenge(segFactorEnroll.id).then(function (ch) {
+            if (ch.error) throw ch.error;
+            return supabase.auth.mfaVerify(segFactorEnroll.id, ch.data.id, codigo);
+          }).then(function (res) {
+            btn.disabled = false; btn.textContent = 'Confirmar y activar';
+            if (res.error) { aviso($('mp-seg-aviso'), (res.error.code === 'mfa_ip_address_mismatch') ? 'Tu conexión cambió en el medio. Escribí el código de nuevo e intentá otra vez.' : 'Código incorrecto o vencido. Esperá el código nuevo de la app e intentá de nuevo.'); $('mp-seg-codigo').value = ''; return; }
+            refrescarSeguridad();
+            aviso($('mp-seg-aviso'), '✅ Código de seguridad activado. La próxima vez que ingreses, el panel te lo va a pedir después de la contraseña.', 'ok');
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = 'Confirmar y activar';
+            aviso($('mp-seg-aviso'), 'No se pudo confirmar. Revisá tu conexión.');
+          });
+        });
+        $('mp-seg-desactivar').addEventListener('click', function () {
+          if (!segFactorEnroll) return;
+          if (!confirm('¿Desactivar el código de seguridad? El panel va a volver a entrar solo con email y contraseña.')) return;
+          var btn = $('mp-seg-desactivar');
+          btn.disabled = true; btn.textContent = 'Desactivando…';
+          supabase.auth.mfaUnenroll(segFactorEnroll.id).then(function (res) {
+            btn.disabled = false; btn.textContent = 'Desactivar código de seguridad';
+            if (res.error) { aviso($('mp-seg-aviso'), 'No se pudo desactivar. Probá de nuevo.'); return; }
+            refrescarSeguridad();
+            aviso($('mp-seg-aviso'), 'Código de seguridad desactivado.', 'ok');
+          }).catch(function () {
+            btn.disabled = false; btn.textContent = 'Desactivar código de seguridad';
+            aviso($('mp-seg-aviso'), 'No se pudo desactivar. Revisá tu conexión.');
+          });
+        });
+
         // ---------- Arranque ----------
         mostrarVista('cargando');
         supabase.auth.getSession().then(function (res) {
           var s = res.data && res.data.session;
-          if (s) entrarAlPanel(s); else mostrarVista('login');
+          if (s) entrarConMFA(s); else mostrarVista('login');
         }).catch(function () { mostrarVista('login'); });
 
 </script>
