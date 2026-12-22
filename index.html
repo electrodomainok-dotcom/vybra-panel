@@ -273,6 +273,16 @@ html[data-tema="oscuro"] :focus-visible{outline:2px solid var(--violeta); outlin
   .toast-copiado.error{background:#b4232a;}
   html[data-tema="oscuro"] .toast-copiado{background:#14532d; border:1px solid #22c55e; color:#dcfce7;}
   html[data-tema="oscuro"] .toast-copiado.error{background:#450a0a; border-color:#ef4444; color:#fee2e2;}
+
+/* Estado servidores Caelum */
+.server-status{background:linear-gradient(135deg,#07111f,#0b1d33);border:1px solid #164e63;border-radius:18px;padding:22px;margin:16px 0;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.server-status-head{display:flex;gap:16px;align-items:flex-start}.server-dot{width:16px;height:16px;border-radius:50%;background:#f59e0b;margin-top:12px;box-shadow:0 0 18px currentColor;flex:none}
+.server-status.ok .server-dot{background:#22c55e;color:#22c55e}.server-status.bad .server-dot{background:#ef4444;color:#ef4444}
+.server-status h2{margin:0;font-size:30px}.server-status p{margin:6px 0 0;color:#a8bdd3;font-size:17px}
+.server-pulse{width:100%;height:90px;margin-top:18px}.server-pulse polyline{fill:none;stroke:#22d3ee;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.server-status.bad .server-pulse polyline{stroke:#ef4444}
+@media(max-width:640px){.server-status h2{font-size:24px}.server-status p{font-size:14px}}
+
 </style>
 </head>
 <body>
@@ -381,6 +391,7 @@ html[data-tema="oscuro"] :focus-visible{outline:2px solid var(--violeta); outlin
 <div class="aviso-baja">✖ El incumplimiento resultará en la baja inmediata del panel sin previo aviso.</div>
 <div class="aviso-baja">✖ El incumplimiento por vender por menos de $6.000 o 25.000 gs resultará en la baja inmediata del panel sin previo aviso.</div>
 </div>
+<section class="server-status" id="server-status" aria-live="polite"><div class="server-status-head"><span class="server-dot"></span><div><h2>Estado de los Servidores</h2><p id="server-status-text">backend.caelum-panel.xyz · comprobando señal…</p></div></div><svg class="server-pulse" viewBox="0 0 600 90" preserveAspectRatio="none" aria-hidden="true"><polyline id="server-pulse-line" points="0,55 600,55"/></svg></section>
 <div class="dash">
 <div class="dash-card dash-verde">
 <div class="dash-titulo">Usuarios Activos</div>
@@ -2374,5 +2385,10 @@ var lista = filtrados();
   });
 })();
 </script>
+<script>let serverPulseData=[];
+async function checkServerStatus(){const card=document.getElementById('server-status');if(!card)return;const text=document.getElementById('server-status-text');const line=document.getElementById('server-pulse-line');const start=performance.now();let ok=false;try{const c=new AbortController();const timer=setTimeout(()=>c.abort(),8000);await fetch('https://backend.caelum-panel.xyz/?vybra_status='+Date.now(),{mode:'no-cors',cache:'no-store',credentials:'omit',signal:c.signal});clearTimeout(timer);ok=true}catch(e){ok=false}const ms=Math.round(performance.now()-start);serverPulseData.push(ok?Math.max(18,Math.min(78,82-ms/25)):82);serverPulseData=serverPulseData.slice(-24);if(line){const pts=serverPulseData.map((y,i)=>`${Math.round(i*(600/Math.max(1,serverPulseData.length-1||1)))},${Math.round(y)}`).join(' ');line.setAttribute('points',serverPulseData.length>1?pts:'0,55 600,55')}card.classList.toggle('ok',ok);card.classList.toggle('bad',!ok);if(text)text.textContent=ok?`backend.caelum-panel.xyz · señal operativa estable · ${ms} ms`:'backend.caelum-panel.xyz · señal inestable / sin respuesta';}
+function bindServerStatus(){if(!document.getElementById('server-status'))return;checkServerStatus();clearInterval(window.__serverStatusTimer);window.__serverStatusTimer=setInterval(checkServerStatus,30000)}
+
+bindServerStatus();</script>
 </body>
 </html>
